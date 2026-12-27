@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>羽球助手 Rally Lab</title>
+<meta name="claude:search" content="A badminton tool with two modes: analyze a recorded video by marking court, players and shuttle, or keep a live score over the camera with slow motion replay. Chinese, English and Malay.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style id="home-css">
+body{margin:0;min-height:100vh;background:#151412;color:#fff;font:16px/1.5 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+button{font:inherit;color:#fff;background:#201e1b;border:1px solid #6a6258;border-radius:14px;padding:12px 16px}
+.c{width:min(360px,100%);font-size:20px;font-weight:700;min-height:84px}
+</style>
+</head>
+<body>
+<h1 id="h"></h1>
+<div><button data-l="zh" aria-label="中文">🇨🇳</button> <button data-l="en" aria-label="English">🇬🇧</button> <button data-l="ms" aria-label="Bahasa Melayu">🇲🇾</button></div>
+<button class="c" id="video"></button>
+<button class="c" id="live"></button>
+<template id="t-video"><style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1b18;--mut:#6b665e;--line:#ddd8ce;--acc:#c2410c}
+@media (prefers-color-scheme:dark){:root{--bg:#151412;--card:#201e1b;--ink:#f1eee8;--mut:#a8a29a;--line:#38342e;--acc:#fb7a3c}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif;padding:12px;max-width:900px;margin:auto}
+h1{font-size:20px;margin:0}button,select,.file{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;min-height:42px}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;align-items:center}
+canvas{width:100%;display:block;background:#000;border-radius:10px;touch-action:manipulation}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.hint{border-left:4px solid var(--acc);background:var(--card);padding:8px 12px;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left}
+.mut{color:var(--mut);font-size:13px}
+</style>
+<div class="row" style="justify-content:space-between">
+  <h1 data-t="title"></h1>
+  <div class="row" style="margin:0"><button id="l-zh" aria-label="中文">🇨🇳</button><button id="l-en" aria-label="English">🇬🇧</button><button id="l-ms" aria-label="Bahasa Melayu">🇲🇾</button></div>
+</div>
+<label class="file row"><span data-t="load"></span><input type="file" id="file" accept="video/*"></label>
+<div class="hint" id="hint"></div>
+<canvas id="cv" width="1280" height="720"></canvas>
+<input type="range" id="seek" min="0" max="1000" value="0">
+<div class="row"><button id="play">▶</button><button data-step="-1">−1s</button><button data-step="-0.1">−0.1</button><button data-step="0.1">+0.1</button><button data-step="1">+1s</button>
+<select id="rate"><option value="1">1×</option><option value="0.5">0.5×</option><option value="0.25">0.25×</option></select><span id="time" class="mut"></span></div>
+<div class="row" id="modes"><button data-m="court" data-t="court"></button><button data-m="pa" data-t="pa"></button><button data-m="pb" data-t="pb"></button><button data-m="ha" data-t="ha"></button><button data-m="hb" data-t="hb"></button><button data-m="path" data-t="path"></button></div>
+<div class="row"><button id="sa"></button><button id="sb"></button><button id="undo" data-t="undo"></button><button id="ov" class="on" data-t="overlay"></button></div>
+<div class="row"><input id="na" value="A" size="8" style="font:inherit;padding:8px"><input id="nb" value="B" size="8" style="font:inherit;padding:8px"></div>
+<div class="row"><button id="export" data-t="export"></button><button id="clear" data-t="clear"></button><span id="msg" class="mut"></span></div>
+<h3 data-t="stats"></h3><table id="stats"></table>
+<h3 data-t="shots"></h3><table id="shots"></table>
+<p class="mut" data-t="note"></p>
+<script>
+const T={
+zh:{title:"羽球回合分析",load:"① 选视频",court:"② 场地四角",pa:"③ A 脚位",pb:"③ B 脚位",ha:"④ A 击球",hb:"④ B 击球",path:"球路点",undo:"撤销",overlay:"显示画面",export:"导出视频",clear:"清除标记",stats:"数据统计",shots:"逐拍球路",point:"得分",dist:"移动距离",hits:"击球",smash:"杀球",rally:"回合",n:"拍数",sec:"秒",sure:"再按一次确认清除",note:"这一版是手动标记，没有自动识别。移动距离和球种是估算，球种可在列表里改。标记只存在这台设备上。",
+h0:"先选一段手机录的视频（固定机位、横拍、看得到整个场地）。",court_h:"依次点：远左 → 远右 → 近右 → 近左（场地外框四角）。",pa_h:"暂停后点 A 的双脚。每 0.5–1 秒标一次。",pb_h:"暂停后点 B 的双脚。每 0.5–1 秒标一次。",hit_h:"停在击球那一刻，点羽毛球。",path_h:"点飞行中的羽毛球（例如最高点），让轨迹更准。",rec:"正在录制，请不要离开这个页面…",done:"视频已交给下载。",nodl:"这里无法下载。可以用手机的屏幕录制。",need:"请先选视频",types:["发球","高远/挑球","吊球","网前","杀球","平抽"]},
+en:{title:"Badminton Rally Lab",load:"① Choose video",court:"② Court corners",pa:"③ A feet",pb:"③ B feet",ha:"④ A hits",hb:"④ B hits",path:"Path point",undo:"Undo",overlay:"Show overlay",export:"Export video",clear:"Clear marks",stats:"Stats",shots:"Shot by shot",point:"point",dist:"Distance",hits:"Shots",smash:"Smashes",rally:"Rally",n:"Shots",sec:"s",sure:"Tap again to clear",note:"This version uses manual marking, not automatic detection. Distance and shot type are estimates; you can change the type in the list. Marks stay on this device only.",
+h0:"Choose a phone video (fixed camera, landscape, whole court visible).",court_h:"Tap in order: far left → far right → near right → near left (outer court corners).",pa_h:"Pause and tap A's feet. Mark every 0.5–1 s.",pb_h:"Pause and tap B's feet. Mark every 0.5–1 s.",hit_h:"Stop at the moment of contact and tap the shuttle.",path_h:"Tap the shuttle in flight (e.g. the highest point) for a better path.",rec:"Recording, please stay on this page…",done:"Video sent to download.",nodl:"Download isn't available here. Use your phone's screen recorder.",need:"Choose a video first",types:["Serve","Clear/Lift","Drop","Net","Smash","Drive"]},
+ms:{title:"Analisis Rali Badminton",load:"① Pilih video",court:"② Penjuru gelanggang",pa:"③ Kaki A",pb:"③ Kaki B",ha:"④ A pukul",hb:"④ B pukul",path:"Titik laluan",undo:"Buat asal",overlay:"Papar lapisan",export:"Eksport video",clear:"Padam tanda",stats:"Statistik",shots:"Pukulan demi pukulan",point:"mata",dist:"Jarak",hits:"Pukulan",smash:"Smesy",rally:"Rali",n:"Pukulan",sec:"s",sure:"Tekan sekali lagi untuk padam",note:"Versi ini menggunakan tanda manual, bukan pengesanan automatik. Jarak dan jenis pukulan ialah anggaran; jenis boleh diubah dalam senarai. Tanda disimpan pada peranti ini sahaja.",
+h0:"Pilih video telefon (kamera tetap, melintang, seluruh gelanggang kelihatan).",court_h:"Tekan mengikut turutan: jauh kiri → jauh kanan → dekat kanan → dekat kiri (penjuru luar).",pa_h:"Jeda dan tekan kaki A. Tanda setiap 0.5–1 s.",pb_h:"Jeda dan tekan kaki B. Tanda setiap 0.5–1 s.",hit_h:"Berhenti pada saat pukulan dan tekan bulu tangkis.",path_h:"Tekan bulu tangkis semasa terbang (cth. titik tertinggi).",rec:"Sedang merakam, jangan tinggalkan halaman ini…",done:"Video dihantar untuk dimuat turun.",nodl:"Muat turun tidak tersedia. Guna perakam skrin telefon.",need:"Pilih video dahulu",types:["Servis","Lob/Clear","Drop","Jaring","Smesy","Drive"]}};
+const $=i=>document.getElementById(i),cv=$("cv"),g=cv.getContext("2d"),vid=document.createElement("video");
+vid.playsInline=true;vid.muted=true;vid.preload="auto";
+const fresh=()=>({court:[],pa:[],pb:[],hits:[],path:[],score:[],na:"A",nb:"B"});
+let S=fresh(),key=null,mode="court",lang="zh",show=true,H=null,recording=false,hist=[];
+try{lang=localStorage.getItem("rl-lang")||"zh"}catch(e){}
+const L=()=>T[lang],COL={a:"#ff8a3d",b:"#b48cff"};
+function save(){try{if(key)localStorage.setItem(key,JSON.stringify(S))}catch(e){}}
+function setLang(l){lang=l;try{localStorage.setItem("rl-lang",l)}catch(e){}
+document.documentElement.lang=l;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=L()[e.dataset.t]);
+["zh","en","ms"].forEach(x=>$("l-"+x).classList.toggle("on",x==l));ui();}
+function ui(){const l=L();$("hint").textContent=!key?l.h0:mode=="court"?l.court_h:mode=="pa"?l.pa_h:mode=="pb"?l.pb_h:mode=="path"?l.path_h:l.hit_h;
+document.querySelectorAll("[data-m]").forEach(b=>b.classList.toggle("on",b.dataset.m==mode));
+$("sa").textContent="+1 "+S.na+" "+l.point;$("sb").textContent="+1 "+S.nb+" "+l.point;tables();draw();}
+function solve(src,dst){const M=[];src.forEach(([x,y],i)=>{const[u,v]=dst[i];M.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v])});
+for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];if(Math.abs(M[c][c])<1e-9)return null;
+for(let r=0;r<8;r++)if(r!=c){const f=M[r][c]/M[c][c];for(let k=c;k<9;k++)M[r][k]-=f*M[c][k]}}return M.map((r,i)=>r[8]/r[i])}
+function homog(){H=S.court.length==4?solve(S.court,[[0,0],[6.1,0],[6.1,13.4],[0,13.4]]):null}
+function toCourt(p){const[a,b,c,d,e,f,h,i]=H,w=h*p.x+i*p.y+1;return[(a*p.x+b*p.y+c)/w,(d*p.x+e*p.y+f)/w]}
+function at(list,t){if(!list.length||t<list[0].t)return null;let p=list[0];for(const q of list){if(q.t>t){const k=(t-p.t)/(q.t-p.t);return{x:p.x+(q.x-p.x)*k,y:p.y+(q.y-p.y)*k}}p=q}return p}
+function window_(t){let s=0,e=1e9;for(const p of S.score){if(p.t<t)s=p.t;else{e=p.t;break}}return[s,e]}
+function dist(list,s,t){if(!H)return 0;const pts=list.filter(p=>p.t>s&&p.t<=t).map(toCourt);let d=0;for(let i=1;i<pts.length;i++)d+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return d}
+function guess(i){const h=S.hits[i],prev=S.hits[i-1],nx=S.hits[i+1],[s]=window_(h.t);if(!prev||prev.t<=s)return 0;if(!nx||!H||window_(nx.t)[0]!=s)return 1;
+const rp=at(nx.p=="a"?S.pa:S.pb,nx.t),me=at(h.p=="a"?S.pa:S.pb,h.t),dt=nx.t-h.t;if(!rp||!me)return 1;
+const near=Math.abs(toCourt(rp)[1]-6.7)<3,back=Math.abs(toCourt(me)[1]-6.7)>3.5;
+return back&&dt<.6?4:near?(back?2:3):dt<.55?5:1}
+const type=i=>S.hits[i].k??guess(i);
+function box(x,y,w,h){g.fillStyle="rgba(24,20,16,.78)";g.beginPath();g.roundRect?g.roundRect(x,y,w,h,14):g.rect(x,y,w,h);g.fill()}
+function text(s,x,y,size=22,c="#fff",al="left"){g.fillStyle=c;g.font=`600 ${size}px system-ui,sans-serif`;g.textAlign=al;g.fillText(s,x,y)}
+function dot(x,y,c,r=7){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function draw(){const W=cv.width,Ht=cv.height,t=vid.currentTime||0;g.fillStyle="#000";g.fillRect(0,0,W,Ht);
+if(vid.readyState>1){const tall=vid.videoHeight>vid.videoWidth,dw=tall?Ht*vid.videoWidth/vid.videoHeight:W;g.drawImage(vid,(W-dw)/2,0,dw,Ht)}
+if(mode=="court"&&!recording){g.strokeStyle="#ffd60a";g.lineWidth=3;g.beginPath();S.court.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(S.court.length==4)g.closePath();g.stroke();S.court.forEach(([x,y],i)=>{dot(x,y,"#ffd60a");text(i+1,x+10,y-8)})}
+if(!recording){for(const k of["a","b"]){const p=at(S["p"+k],t);if(p){g.strokeStyle=COL[k];g.lineWidth=4;g.beginPath();g.ellipse(p.x,p.y,28,10,0,0,7);g.stroke()}}}
+if(!show)return;const[s,end]=window_(t),u=Ht/720;
+const pts=[...S.hits,...S.path].filter(p=>p.t>s&&p.t<=t+.02&&p.t>t-1.6).sort((a,b)=>a.t-b.t);
+const last=S.hits.filter(h=>h.t<=t+.02&&h.t>s).pop(),c=COL[last?last.p:"a"];
+if(pts.length){g.strokeStyle=c;g.lineWidth=5;g.lineCap="round";g.beginPath();g.moveTo(pts[0].x,pts[0].y);
+for(let i=0;i<pts.length-1;i++){const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;g.bezierCurveTo(p1.x+(p2.x-p0.x)/6,p1.y+(p2.y-p0.y)/6,p2.x-(p3.x-p1.x)/6,p2.y-(p3.y-p1.y)/6,p2.x,p2.y)}g.stroke();const e=pts[pts.length-1];dot(e.x,e.y,c,9)}
+g.save();g.scale(u,u);const w=W/u,l=L(),score=k=>S.score.filter(p=>p.p==k&&p.t<=t).length;
+box(16,16,250,96);[["a",S.na,52],["b",S.nb,94]].forEach(([k,n,y])=>{dot(36,y-8,COL[k]);text(n.slice(0,10),54,y,26);text(score(k),248,y,30,"#fff","right")});
+const x=w-296;box(x,16,280,688);const hs=S.hits.map((h,i)=>({h,i})).filter(o=>o.h.t>s&&o.h.t<=t+.02);
+const t0=hs.length?hs[0].h.t:t,stop=Math.min(t,end);
+text(`${l.rally} ${S.score.filter(p=>p.t<t).length+1}`,x+16,50);text(`${l.n} ${hs.length}`,x+264,50,22,"#fff","right");text(`${Math.max(0,stop-t0).toFixed(1)} ${l.sec}`,x+16,80,20,"#cfc8bd");
+const mx=x+16,my=100,mw=120,mh=264;g.strokeStyle="#cfc8bd";g.lineWidth=2;g.strokeRect(mx,my,mw,mh);g.beginPath();g.moveTo(mx,my+mh/2);g.lineTo(mx+mw,my+mh/2);g.stroke();
+[["a","pa",S.na,150],["b","pb",S.nb,280]].forEach(([k,id,n,y])=>{if(H){const p=at(S[id],t);if(p){const[cx,cy]=toCourt(p);dot(mx+Math.max(0,Math.min(1,cx/6.1))*mw,my+Math.max(0,Math.min(1,cy/13.4))*mh,COL[k],8)}}
+text(n.slice(0,8),x+154,y,20,COL[k]);text(l.dist,x+154,y+26,15,"#cfc8bd");text(dist(S[id],s,t).toFixed(1)+" m",x+154,y+56,28)});
+text(l.shots,x+16,402,18,"#cfc8bd");hs.slice(-7).reverse().forEach((o,j)=>{const y=436+j*38;dot(x+24,y-7,COL[o.h.p],6);text(`${hs.indexOf(o)+1}. ${l.types[type(o.i)]}`,x+40,y,20);const pv=S.hits[o.i-1];if(pv&&pv.t>s)text((o.h.t-pv.t).toFixed(2)+l.sec,x+264,y,16,"#cfc8bd","right")});
+g.restore()}
+function tables(){const l=L(),st=$("stats"),sh=$("shots");st.textContent="";sh.textContent="";
+const row=(tb,cells)=>{const r=tb.insertRow();cells.forEach(c=>{const d=r.insertCell();d.append(c)})};
+row(st,["",S.na,S.nb]);const n=(k,f)=>S.hits.filter((h,i)=>h.p==k&&f(i)).length;
+row(st,[l.point,...["a","b"].map(k=>S.score.filter(p=>p.p==k).length)]);
+row(st,[l.hits,n("a",()=>true),n("b",()=>true)]);row(st,[l.smash,n("a",i=>type(i)==4),n("b",i=>type(i)==4)]);
+row(st,[l.dist,...[S.pa,S.pb].map(list=>{let d=0,s=-1;for(const e of[...S.score.map(p=>p.t),1e9]){d+=dist(list,s,e);s=e}return d.toFixed(1)+" m"})]);
+S.hits.forEach((h,i)=>{const b=document.createElement("button");b.textContent=h.t.toFixed(1)+l.sec;b.onclick=()=>{vid.pause();vid.currentTime=h.t};
+const sel=document.createElement("select");l.types.forEach((x,k)=>sel.add(new Option(x,k)));sel.value=type(i);sel.onchange=()=>{h.k=+sel.value;save();tables();draw()};row(sh,[b,h.p=="a"?S.na:S.nb,sel])})}
+function add(listName,item){const list=S[listName];list.push(item);list.sort((a,b)=>a.t-b.t);hist.push([listName,item]);save()}
+cv.onclick=e=>{if(!key||recording)return;vid.pause();const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*cv.width/r.width,y=(e.clientY-r.top)*cv.height/r.height,t=vid.currentTime;
+if(mode=="court"){if(S.court.length==4)S.court=[];const p=[x,y];S.court.push(p);hist.push(["court",p]);homog();if(S.court.length==4)mode="pa";save()}
+else if(mode=="pa"||mode=="pb"){S[mode]=S[mode].filter(p=>Math.abs(p.t-t)>.05);add(mode,{t,x,y})}
+else if(mode=="path")add("path",{t,x,y});else add("hits",{t,x,y,p:mode[1]});ui()};
+$("file").onchange=e=>{const f=e.target.files[0];if(!f)return;vid.src=URL.createObjectURL(f);key="rl-"+f.name+"-"+f.size;S=fresh();hist=[];
+try{const j=JSON.parse(localStorage.getItem(key));if(j)S=Object.assign(fresh(),j)}catch(e){}
+$("na").value=S.na;$("nb").value=S.nb;mode=S.court.length==4?"pa":"court";
+vid.onloadedmetadata=()=>{if(vid.videoHeight>vid.videoWidth){cv.width=1280;cv.height=720;if(!key.endsWith("-w")){key+="-w";S=fresh();try{const j=JSON.parse(localStorage.getItem(key));if(j)S=Object.assign(fresh(),j)}catch(e){}$("na").value=S.na;$("nb").value=S.nb;mode=S.court.length==4?"pa":"court"}}else{const w=Math.min(1280,vid.videoWidth);cv.width=w;cv.height=Math.round(w*vid.videoHeight/vid.videoWidth)}homog();vid.currentTime=.01;ui()}};
+vid.onseeked=vid.onloadeddata=()=>draw();
+const ERR={zh:["这段影片的格式这里读不了。请转成 MP4（H.264）再试。","影片一直读不进来。请用 Chrome 打开链接版，不要在文件预览里打开。"],en:["This video format can't be read here. Convert it to MP4 (H.264) and try again.","The video isn't loading. Open the link version in Chrome, not in the file preview."],ms:["Format video ini tidak boleh dibaca. Tukar kepada MP4 (H.264) dan cuba lagi.","Video tidak dimuatkan. Buka versi pautan dalam Chrome, bukan dalam pratonton fail."]};
+const fail=n=>{$("hint").textContent=ERR[lang][n]+(vid.error?" ("+vid.error.code+")":"")};
+vid.onerror=()=>fail(0);let slow=0;
+$("file").addEventListener("change",()=>{clearTimeout(slow);if(!$("file").files[0])return;vid.load();slow=setTimeout(()=>{if(vid.readyState<1&&!vid.error)fail(1)},8000)});
+function loop(){draw();if(!vid.paused&&!vid.ended)requestAnimationFrame(loop)}
+vid.onplay=()=>{$("play").textContent="❚❚";loop()};vid.onpause=()=>{$("play").textContent="▶";draw()};
+vid.ontimeupdate=()=>{if(vid.duration){$("seek").value=vid.currentTime/vid.duration*1000;$("time").textContent=vid.currentTime.toFixed(1)+" / "+vid.duration.toFixed(1)}};
+$("seek").oninput=e=>{if(vid.duration&&!recording)vid.currentTime=e.target.value/1000*vid.duration};
+$("play").onclick=()=>{if(!key)return;vid.paused?vid.play().catch(()=>{}):vid.pause()};
+$("rate").onchange=e=>vid.playbackRate=vid.defaultPlaybackRate=+e.target.value;
+document.querySelectorAll("[data-step]").forEach(b=>b.onclick=()=>{if(key&&!recording){vid.pause();vid.currentTime=Math.max(0,vid.currentTime+ +b.dataset.step)}});
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{mode=b.dataset.m;ui()});
+["a","b"].forEach(k=>{$("s"+k).onclick=()=>{if(key){add("score",{t:vid.currentTime,p:k});ui()}};$("n"+k).oninput=e=>{S["n"+k]=e.target.value;save();ui()}});
+$("undo").onclick=()=>{const h=hist.pop();if(!h)return;S[h[0]]=S[h[0]].filter(x=>x!==h[1]);homog();save();ui()};
+$("ov").onclick=()=>{show=!show;$("ov").classList.toggle("on",show);draw()};
+let armed=0;$("clear").onclick=()=>{if(Date.now()-armed>3000){armed=Date.now();$("msg").textContent=L().sure;return}S=fresh();hist=[];H=null;mode="court";$("na").value="A";$("nb").value="B";$("msg").textContent="";save();ui()};
+let dl=null;(async()=>{try{dl=await window.claude?.use("downloads")}catch(e){}if(!window.claude)dl={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;a.click()}};})();
+$("export").onclick=async()=>{const m=$("msg"),l=L();if(!key){m.textContent=l.need;return}if(!dl||!window.MediaRecorder||!cv.captureStream){m.textContent=l.nodl;return}
+const type_=["video/mp4","video/webm"].find(x=>MediaRecorder.isTypeSupported(x));if(!type_){m.textContent=l.nodl;return}
+try{recording=true;m.textContent=l.rec;vid.pause();await new Promise(r=>{vid.onseeked=()=>r();vid.currentTime=0});vid.onseeked=()=>draw();
+const rec=new MediaRecorder(cv.captureStream(30),{mimeType:type_,videoBitsPerSecond:4e6}),chunks=[];rec.ondataavailable=e=>chunks.push(e.data);
+const stopped=new Promise(r=>rec.onstop=r);vid.playbackRate=1;draw();rec.start();vid.onended=()=>rec.stop();await vid.play();await stopped;
+const ready=document.createElement("button");ready.textContent="⬇ "+l.export;ready.onclick=async()=>{try{await dl.save({filename:"rally."+(type_.includes("mp4")?"mp4":"webm"),data:new Blob(chunks,{type:type_})});m.textContent=l.done}catch(e){m.textContent=l.nodl}};m.textContent="";m.append(ready)}
+catch(e){m.textContent=l.nodl}finally{recording=false;vid.onended=null;draw()}};
+["zh","en","ms"].forEach(x=>$("l-"+x).onclick=()=>setLang(x));
+setLang(lang);
+</script></template><template id="t-live"><style>
+*{box-sizing:border-box}body{margin:0;background:#111;color:#fff;font:15px/1.4 system-ui,sans-serif;height:100vh;height:100dvh;overflow:hidden}
+video.full{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+button,input{font:inherit;color:#fff;background:rgba(30,26,22,.82);border:1px solid #6a6258;border-radius:10px;padding:8px 11px;min-height:42px}
+button.on{background:#c2410c;border-color:#c2410c}
+.abs{position:absolute;z-index:2}
+#board{top:10px;left:10px;background:rgba(24,20,16,.82);border-radius:12px;padding:6px 10px;min-width:180px}
+.p{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700}.p b{margin-left:auto;font-size:30px}
+.p i{width:10px;height:10px;border-radius:50%}
+#langs{top:10px;right:10px;display:flex;gap:5px}
+#bar{left:0;right:0;bottom:0;padding:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.big{font-size:19px;font-weight:700;min-width:110px;min-height:52px}
+#start{inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:20px;text-align:center;z-index:3}
+#rp{inset:0;z-index:4;background:#000;overflow:hidden}
+#rpv{touch-action:manipulation;transition:transform .2s}
+[hidden]{display:none!important}
+</style>
+<video id="cam" class="full" playsinline autoplay muted></video>
+<div class="abs" id="board">
+ <div class="p"><i style="background:#ff8a3d"></i><span id="la">A</span><b id="sa">0</b></div>
+ <div class="p"><i style="background:#b48cff"></i><span id="lb">B</span><b id="sb">0</b></div>
+</div>
+<div class="abs" id="langs"><button id="l-zh" aria-label="中文">🇨🇳</button><button id="l-en" aria-label="English">🇬🇧</button><button id="l-ms" aria-label="Bahasa Melayu">🇲🇾</button></div>
+<div class="abs" id="start">
+ <button id="go" class="on big" data-t="go"></button>
+ <div id="msg" data-t="tip"></div>
+ <input id="na" value="A" size="10" maxlength="12"><input id="nb" value="B" size="10" maxlength="12">
+</div>
+<div class="abs" id="bar">
+ <button class="big" id="pa"></button><button class="big" id="pb"></button>
+ <button id="replay" class="on big" data-t="replay" hidden></button>
+ <button class="big" id="recb" hidden></button><button class="big on" id="savev" hidden></button>
+ <button class="big" id="swap" data-t="swap"></button>
+ <button id="undo" data-t="undo"></button><button id="reset" data-t="reset"></button>
+</div>
+<div class="abs" id="rp" hidden>
+ <video id="rpv" class="full" playsinline muted></video>
+ <div class="abs" id="bar2" style="left:0;right:0;bottom:0;padding:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+  <button data-r="0.5">0.5×</button><button data-r="0.25" class="on">0.25×</button><button data-r="0.1">0.1×</button>
+  <button id="pause">❚❚</button><button id="back">◀︎</button><button id="fwd">▶︎</button><button id="close" class="on" data-t="close"></button>
+ </div>
+ <div class="abs" style="top:10px;left:10px;pointer-events:none" data-t="zoom"></div>
+</div>
+<script>
+const T={
+zh:{swap:"⇄ 换场",rec:"● 录影",stoprec:"■ 停止",savev:"⬇ 保存影片",nosave:"保存不了，请改用手机的屏幕录制。",go:"打开镜头",tip:"手机打横固定好。点画面下方的名字加分。",replay:"⟲ 回放",undo:"撤销",reset:"归零",close:"关闭回放",zoom:"点画面放大落点",sure:"再按归零",no:"打不开镜头。请用 Safari 或 Chrome 打开这个链接（不是在 Claude App 里），并允许使用镜头。",norec:"这台手机不支持回放，只能计分。",wait:"还没有画面可回放"},
+en:{swap:"⇄ Swap sides",rec:"● Record",stoprec:"■ Stop",savev:"⬇ Save video",nosave:"Couldn't save. Use your phone's screen recorder instead.",go:"Open camera",tip:"Mount the phone sideways. Tap a name button to add a point.",replay:"⟲ Replay",undo:"Undo",reset:"Reset",close:"Close replay",zoom:"Tap the picture to zoom in",sure:"Tap again",no:"Can't open the camera. Open this link in Safari or Chrome (not inside the Claude app) and allow camera access.",norec:"Replay isn't supported on this phone; scoring still works.",wait:"Nothing to replay yet"},
+ms:{swap:"⇄ Tukar gelanggang",rec:"● Rakam",stoprec:"■ Henti",savev:"⬇ Simpan video",nosave:"Tidak dapat disimpan. Guna perakam skrin telefon.",go:"Buka kamera",tip:"Pasang telefon secara melintang. Tekan butang nama untuk tambah mata.",replay:"⟲ Ulang tayang",undo:"Buat asal",reset:"Set semula",close:"Tutup",zoom:"Tekan gambar untuk zum",sure:"Tekan lagi",no:"Kamera tidak dapat dibuka. Buka pautan ini dalam Safari atau Chrome (bukan dalam aplikasi Claude) dan benarkan kamera.",norec:"Ulang tayang tidak disokong; kiraan mata masih berfungsi.",wait:"Belum ada rakaman"}};
+const $=i=>document.getElementById(i);
+let S={lang:"zh",na:"A",nb:"B",pts:[]},stream=null,recs=[],rate=.25,url=null;
+try{Object.assign(S,JSON.parse(localStorage.getItem("live-score"))||{})}catch(e){}
+let main=null,began=0,out=null,dl=null;
+const save=()=>{try{localStorage.setItem("live-score",JSON.stringify(S))}catch(e){}},L=()=>T[S.lang];
+function ui(){document.documentElement.lang=S.lang;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=L()[e.dataset.t]);
+for(const k of["a","b"]){const n=S["n"+k]||k.toUpperCase();$("l"+k).textContent=n;$("s"+k).textContent=S.pts.filter(p=>p==k).length;$("p"+k).textContent="+1 "+n}
+$("recb").textContent=main?L().stoprec+" "+Math.floor((Date.now()-began)/1000)+"s":L().rec;$("savev").textContent=L().savev;
+$("board").style.cssText=S.swap?"display:flex;flex-direction:column-reverse":"";
+const A=$("pa"),B=$("pb");if(S.swap)B.after(A);else A.after(B);
+for(const l in T)$("l-"+l).classList.toggle("on",l==S.lang);save()}
+for(const l in T)$("l-"+l).onclick=()=>{S.lang=l;ui()};
+for(const k of["a","b"]){$("p"+k).onclick=()=>{S.pts.push(k);ui()};$("n"+k).value=S["n"+k];$("n"+k).oninput=e=>{S["n"+k]=e.target.value;ui()}}
+$("swap").onclick=()=>{S.swap=!S.swap;ui()};
+$("undo").onclick=()=>{S.pts.pop();ui()};
+let armed=0;$("reset").onclick=e=>{if(Date.now()-armed>3000){armed=Date.now();e.target.textContent=L().sure;setTimeout(ui,3000)}else{S.pts=[];armed=0;ui()}};
+/* two overlapping recorders, offset 8 s, each restarted every 16 s: the older one always holds 8-16 s */
+function record(r){const type=["video/mp4","video/webm"].find(x=>MediaRecorder.isTypeSupported(x));
+const m=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:5e6}:{}),c=[];
+m.ondataavailable=e=>{if(e.data.size)c.push(e.data)};m.start(1000);r.m=m;r.c=c;r.t=Date.now()}
+function stop(r){return new Promise(done=>{const m=r.m,c=r.c;if(!m||m.state=="inactive")return done(null);m.onstop=()=>done(new Blob(c,{type:m.mimeType}));m.stop()})}
+let timers=[];
+function startRec(){timers.forEach(clearTimeout);timers=[];recs=[{},{}];
+const cycle=r=>{timers.push(setTimeout(async()=>{await stop(r);record(r);cycle(r)},16000))};
+record(recs[0]);cycle(recs[0]);timers.push(setTimeout(()=>{record(recs[1]);cycle(recs[1])},8000))}
+$("go").onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},audio:false})}
+catch(e){$("msg").removeAttribute("data-t");$("msg").textContent=L().no;return}
+try{const au=await navigator.mediaDevices.getUserMedia({audio:true});au.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}
+$("cam").srcObject=stream;$("cam").play().catch(()=>{});$("start").hidden=true;$("recb").hidden=false;
+try{startRec();$("replay").hidden=false}catch(e){alertBar(L().norec)}
+try{await navigator.wakeLock.request("screen")}catch(e){}};
+function alertBar(t){const b=$("replay");b.hidden=false;b.textContent=t;setTimeout(ui,3000)}
+const v=$("rpv");
+$("replay").onclick=async()=>{const live=recs.filter(r=>r.m&&r.m.state=="recording");if(!live.length||Date.now()-Math.min(...live.map(r=>r.t))<1500){alertBar(L().wait);return}
+timers.forEach(clearTimeout);const r=live.sort((a,b)=>a.t-b.t)[0],dur=(Date.now()-r.t)/1000;
+const blob=await stop(r);await Promise.all(recs.filter(x=>x!==r).map(stop));
+url=URL.createObjectURL(blob);$("rp").hidden=false;v.style.transform="";v.src=url;
+v.onloadedmetadata=()=>{const go=()=>{v.currentTime=Math.max(0,dur-8);v.playbackRate=rate;v.play().catch(()=>{});v.dataset.from=Math.max(0,dur-8)};
+if(v.duration===Infinity){v.onseeked=()=>{v.onseeked=null;go()};v.currentTime=1e9}else go()}};
+v.onended=()=>{v.currentTime=+v.dataset.from;v.play().catch(()=>{})};
+v.onpause=()=>$("pause").textContent="▶";v.onplay=()=>$("pause").textContent="❚❚";
+$("pause").onclick=()=>v.paused?v.play():v.pause();
+$("back").onclick=()=>{v.pause();v.currentTime=Math.max(0,v.currentTime-1/30)};
+$("fwd").onclick=()=>{v.pause();v.currentTime+=1/30};
+document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{rate=+b.dataset.r;v.playbackRate=rate;document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x==b))});
+v.onclick=e=>{if(v.style.transform){v.style.transform="";return}const r=v.getBoundingClientRect();v.style.transformOrigin=`${e.clientX-r.left}px ${e.clientY-r.top}px`;v.style.transform="scale(2.5)"};
+$("close").onclick=()=>{v.pause();v.removeAttribute("src");v.load();URL.revokeObjectURL(url);$("rp").hidden=true;startRec()};
+/* full recording: camera + scoreboard drawn on a canvas, no sound */
+(async()=>{try{dl=await window.claude?.use("downloads")}catch(e){}if(!window.claude)dl={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;a.click()}}})();
+const cv=document.createElement("canvas"),g=cv.getContext("2d");let tick=0,clock=0;
+function paint(){const c=$("cam");if(c.videoWidth){g.drawImage(c,0,0,cv.width,cv.height);const u=Math.min(cv.width,cv.height)/720;g.save();g.scale(u,u);
+g.fillStyle="rgba(24,20,16,.8)";g.fillRect(16,16,300,108);g.font="700 32px system-ui,sans-serif";
+(S.swap?["b","a"]:["a","b"]).forEach((k,i)=>{const y=60+i*46;g.fillStyle=k=="b"?"#b48cff":"#ff8a3d";g.beginPath();g.arc(38,y-10,8,0,7);g.fill();g.fillStyle="#fff";g.textAlign="left";g.fillText($("l"+k).textContent,58,y,180);g.textAlign="right";g.fillText($("s"+k).textContent,298,y)});g.restore()}}
+$("recb").onclick=()=>{if(main){main.stop();return}
+try{const c=$("cam");cv.width=c.videoWidth;cv.height=c.videoHeight;paint();tick=setInterval(paint,33);
+const type=["video/mp4","video/webm"].find(x=>MediaRecorder.isTypeSupported(x)),parts=[];
+const m=new MediaRecorder(new MediaStream([...cv.captureStream(30).getVideoTracks(),...stream.getAudioTracks()]),{mimeType:type,videoBitsPerSecond:3e6});m.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};
+m.onstop=()=>{clearInterval(tick);clearInterval(clock);main=null;out=new Blob(parts,{type});$("savev").hidden=false;ui()};
+m.start(1000);main=m;began=Date.now();out=null;$("savev").hidden=true;clock=setInterval(ui,1000);ui()}catch(e){clearInterval(tick);alertBar(L().norec)}};
+$("savev").onclick=async()=>{try{await dl.save({filename:"match."+(out.type.includes("mp4")?"mp4":"webm"),data:out})}catch(e){alertBar(L().nosave)}};
+ui();
+</script></template>
+<script>
+(()=>{const W={zh:["羽球助手","🎞️ 放视频分析","🔴 Live 计分 + 回放","⌂ 主页"],en:["Badminton Helper","🎞️ Analyze a video","🔴 Live score + replay","⌂ Home"],ms:["Pembantu Badminton","🎞️ Analisis video","🔴 Skor Live + ulang tayang","⌂ Utama"]};
+let lang="zh";try{lang=localStorage.getItem("rl-lang")||"zh"}catch(e){}
+const show=()=>["h","video","live"].forEach((i,n)=>document.getElementById(i).textContent=W[lang][n]);
+document.querySelectorAll("[data-l]").forEach(b=>b.onclick=()=>{lang=b.dataset.l;try{localStorage.setItem("rl-lang",lang)}catch(e){}show()});
+function open_(n){const t=document.getElementById("t-"+n).content.cloneNode(true),js=t.querySelector("script").textContent;t.querySelector("script").remove();
+if(n=="live")try{const s=JSON.parse(localStorage.getItem("live-score"))||{};s.lang=lang;localStorage.setItem("live-score",JSON.stringify(s))}catch(e){}
+const css=t.querySelector("style");document.getElementById("home-css").remove();document.head.append(css);document.body.textContent="";document.body.append(t);
+const home=document.createElement("button");home.textContent=W[lang][3];home.onclick=()=>location.reload();
+if(n=="live"){document.getElementById("bar").append(home)}else document.body.prepend(home);
+const sc=document.createElement("script");sc.textContent="(()=>{"+js+";})()";document.body.append(sc)}
+for(const n of["video","live"])document.getElementById(n).onclick=()=>open_(n);show()})();
+</script>
+</body>
+</html>
