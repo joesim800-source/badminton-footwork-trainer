@@ -152,12 +152,22 @@ video.full{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;b
 button,input{font:inherit;color:#fff;background:rgba(30,26,22,.82);border:1px solid #6a6258;border-radius:10px;padding:8px 11px;min-height:42px}
 button.on{background:#c2410c;border-color:#c2410c}
 .abs{position:absolute;z-index:2}
-#board{top:10px;left:10px;background:rgba(24,20,16,.82);border-radius:12px;padding:6px 10px;min-width:180px}
-.p{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700}.p b{margin-left:auto;font-size:30px}
+#board{top:10px;left:10px;background:rgba(24,20,16,.82);border-radius:12px;padding:3px 9px;min-width:120px}
+.p{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700}.p b{margin-left:auto;padding-left:10px;font-size:21px}
 .p i{width:10px;height:10px;border-radius:50%}
-#langs{top:10px;right:10px;display:flex;gap:5px}
-#bar{left:0;right:0;bottom:0;padding:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
-.big{font-size:19px;font-weight:700;min-width:110px;min-height:52px}
+#langs{display:flex;gap:4px;grid-column:1/-1}#langs button{flex:1;padding:2px;min-height:32px}
+#bar,#bar2{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px;align-content:center;background:#111;overflow-y:auto;left:0;right:0;bottom:0}
+#bar button,#bar2 button{font-size:13px;line-height:1.15;padding:4px;min-height:38px;min-width:0}
+#bar #pa,#bar #pb{font-size:17px;font-weight:700;min-height:58px;overflow:hidden}
+#bar #pa{border-color:#ff8a3d}#bar #pb{border-color:#b48cff}
+#savev,#close{grid-column:1/-1}
+#cam,#rpv{object-position:center}
+@media (orientation:landscape){
+ #bar,#bar2{left:auto;top:0;width:172px}
+ body:not(.clean) #cam,#rpv{width:calc(100% - 172px)}
+}
+body.clean #bar{display:none}
+#toast{left:50%;top:12px;transform:translateX(-50%);background:#c2410c;border-radius:10px;padding:8px 14px;z-index:9;max-width:80%;font-size:14px}
 #start{inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:20px;text-align:center;z-index:3}
 #rp{inset:0;z-index:4;background:#000;overflow:hidden}
 #rpv{touch-action:manipulation;transition:transform .2s}
@@ -168,22 +178,23 @@ button.on{background:#c2410c;border-color:#c2410c}
  <div class="p"><i style="background:#ff8a3d"></i><span id="la">A</span><b id="sa">0</b></div>
  <div class="p"><i style="background:#b48cff"></i><span id="lb">B</span><b id="sb">0</b></div>
 </div>
-<div class="abs" id="langs"><button id="l-zh" aria-label="中文">🇨🇳</button><button id="l-en" aria-label="English">🇬🇧</button><button id="l-ms" aria-label="Bahasa Melayu">🇲🇾</button></div>
 <div class="abs" id="start">
  <button id="go" class="on big" data-t="go"></button>
  <div id="msg" data-t="tip"></div>
  <input id="na" value="A" size="10" maxlength="12"><input id="nb" value="B" size="10" maxlength="12">
 </div>
+<div class="abs" id="toast" hidden></div>
 <div class="abs" id="bar">
+ <div id="langs"><button id="l-zh" aria-label="中文">🇨🇳</button><button id="l-en" aria-label="English">🇬🇧</button><button id="l-ms" aria-label="Bahasa Melayu">🇲🇾</button></div>
  <button class="big" id="pa"></button><button class="big" id="pb"></button>
  <button id="replay" class="on big" data-t="replay" hidden></button>
  <button class="big" id="recb" hidden></button><button class="big on" id="savev" hidden></button>
  <button class="big" id="swap" data-t="swap"></button>
- <button id="undo" data-t="undo"></button><button id="reset" data-t="reset"></button>
+ <button id="undo" data-t="undo"></button><button id="reset" data-t="reset"></button><button id="full" data-t="full"></button>
 </div>
 <div class="abs" id="rp" hidden>
  <video id="rpv" class="full" playsinline muted></video>
- <div class="abs" id="bar2" style="left:0;right:0;bottom:0;padding:8px;display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+ <div class="abs" id="bar2">
   <button data-r="0.5">0.5×</button><button data-r="0.25" class="on">0.25×</button><button data-r="0.1">0.1×</button>
   <button id="pause">❚❚</button><button id="back">◀︎</button><button id="fwd">▶︎</button><button id="close" class="on" data-t="close"></button>
  </div>
@@ -191,9 +202,9 @@ button.on{background:#c2410c;border-color:#c2410c}
 </div>
 <script>
 const T={
-zh:{swap:"⇄ 换场",rec:"● 录影",stoprec:"■ 停止",savev:"⬇ 保存影片",nosave:"保存不了，请改用手机的屏幕录制。",go:"打开镜头",tip:"手机打横固定好。点画面下方的名字加分。",replay:"⟲ 回放",undo:"撤销",reset:"归零",close:"关闭回放",zoom:"点画面放大落点",sure:"再按归零",no:"打不开镜头。请用 Safari 或 Chrome 打开这个链接（不是在 Claude App 里），并允许使用镜头。",norec:"这台手机不支持回放，只能计分。",wait:"还没有画面可回放"},
-en:{swap:"⇄ Swap sides",rec:"● Record",stoprec:"■ Stop",savev:"⬇ Save video",nosave:"Couldn't save. Use your phone's screen recorder instead.",go:"Open camera",tip:"Mount the phone sideways. Tap a name button to add a point.",replay:"⟲ Replay",undo:"Undo",reset:"Reset",close:"Close replay",zoom:"Tap the picture to zoom in",sure:"Tap again",no:"Can't open the camera. Open this link in Safari or Chrome (not inside the Claude app) and allow camera access.",norec:"Replay isn't supported on this phone; scoring still works.",wait:"Nothing to replay yet"},
-ms:{swap:"⇄ Tukar gelanggang",rec:"● Rakam",stoprec:"■ Henti",savev:"⬇ Simpan video",nosave:"Tidak dapat disimpan. Guna perakam skrin telefon.",go:"Buka kamera",tip:"Pasang telefon secara melintang. Tekan butang nama untuk tambah mata.",replay:"⟲ Ulang tayang",undo:"Buat asal",reset:"Set semula",close:"Tutup",zoom:"Tekan gambar untuk zum",sure:"Tekan lagi",no:"Kamera tidak dapat dibuka. Buka pautan ini dalam Safari atau Chrome (bukan dalam aplikasi Claude) dan benarkan kamera.",norec:"Ulang tayang tidak disokong; kiraan mata masih berfungsi.",wait:"Belum ada rakaman"}};
+zh:{full:"⛶ 全屏",hide:"点画面可以隐藏 / 显示按钮",swap:"⇄ 换场",rec:"● 录影",stoprec:"■ 停止",savev:"⬇ 保存影片",nosave:"保存不了，请改用手机的屏幕录制。",go:"打开镜头",tip:"手机打横固定好。点画面下方的名字加分。",replay:"⟲ 回放",undo:"撤销",reset:"归零",close:"关闭回放",zoom:"点画面放大落点",sure:"再按归零",no:"打不开镜头。请用 Safari 或 Chrome 打开这个链接（不是在 Claude App 里），并允许使用镜头。",norec:"这台手机不支持回放，只能计分。",wait:"还没有画面可回放"},
+en:{full:"⛶ Full screen",hide:"Tap the picture to hide or show the buttons",swap:"⇄ Swap sides",rec:"● Record",stoprec:"■ Stop",savev:"⬇ Save video",nosave:"Couldn't save. Use your phone's screen recorder instead.",go:"Open camera",tip:"Mount the phone sideways. Tap a name button to add a point.",replay:"⟲ Replay",undo:"Undo",reset:"Reset",close:"Close replay",zoom:"Tap the picture to zoom in",sure:"Tap again",no:"Can't open the camera. Open this link in Safari or Chrome (not inside the Claude app) and allow camera access.",norec:"Replay isn't supported on this phone; scoring still works.",wait:"Nothing to replay yet"},
+ms:{full:"⛶ Skrin penuh",hide:"Tekan gambar untuk sorok / papar butang",swap:"⇄ Tukar gelanggang",rec:"● Rakam",stoprec:"■ Henti",savev:"⬇ Simpan video",nosave:"Tidak dapat disimpan. Guna perakam skrin telefon.",go:"Buka kamera",tip:"Pasang telefon secara melintang. Tekan butang nama untuk tambah mata.",replay:"⟲ Ulang tayang",undo:"Buat asal",reset:"Set semula",close:"Tutup",zoom:"Tekan gambar untuk zum",sure:"Tekan lagi",no:"Kamera tidak dapat dibuka. Buka pautan ini dalam Safari atau Chrome (bukan dalam aplikasi Claude) dan benarkan kamera.",norec:"Ulang tayang tidak disokong; kiraan mata masih berfungsi.",wait:"Belum ada rakaman"}};
 const $=i=>document.getElementById(i);
 let S={lang:"zh",na:"A",nb:"B",pts:[]},stream=null,recs=[],rate=.25,url=null;
 try{Object.assign(S,JSON.parse(localStorage.getItem("live-score"))||{})}catch(e){}
@@ -219,13 +230,18 @@ let timers=[];
 function startRec(){timers.forEach(clearTimeout);timers=[];recs=[{},{}];
 const cycle=r=>{timers.push(setTimeout(async()=>{await stop(r);record(r);cycle(r)},16000))};
 record(recs[0]);cycle(recs[0]);timers.push(setTimeout(()=>{record(recs[1]);cycle(recs[1])},8000))}
-$("go").onclick=async()=>{try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},audio:false})}
+$("go").onclick=async()=>{await goFull();
+try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},audio:false})}
 catch(e){$("msg").removeAttribute("data-t");$("msg").textContent=L().no;return}
 try{const au=await navigator.mediaDevices.getUserMedia({audio:true});au.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}
-$("cam").srcObject=stream;$("cam").play().catch(()=>{});$("start").hidden=true;$("recb").hidden=false;
+$("cam").srcObject=stream;$("cam").play().catch(()=>{});$("start").hidden=true;$("recb").hidden=false;goFull();alertBar(L().hide);
 try{startRec();$("replay").hidden=false}catch(e){alertBar(L().norec)}
 try{await navigator.wakeLock.request("screen")}catch(e){}};
-function alertBar(t){const b=$("replay");b.hidden=false;b.textContent=t;setTimeout(ui,3000)}
+let tt=0;function alertBar(t){$("toast").textContent=t;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,3500)}
+/* full screen hides the browser's address bar; landscape lock only works while full screen */
+async function goFull(){try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:"hide"})}catch(e){}try{await screen.orientation.lock("landscape")}catch(e){}}
+$("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():goFull();
+$("cam").onclick=()=>document.body.classList.toggle("clean");
 const v=$("rpv");
 $("replay").onclick=async()=>{const live=recs.filter(r=>r.m&&r.m.state=="recording");if(!live.length||Date.now()-Math.min(...live.map(r=>r.t))<1500){alertBar(L().wait);return}
 timers.forEach(clearTimeout);const r=live.sort((a,b)=>a.t-b.t)[0],dur=(Date.now()-r.t)/1000;
