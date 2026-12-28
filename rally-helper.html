@@ -333,7 +333,7 @@ function dot(x,y,c,r=7){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
 function draw(){const W=cv.width,Ht=cv.height,t=vid.currentTime||0;g.fillStyle="#000";g.fillRect(0,0,W,Ht);
 if(vid.readyState>1){const tall=vid.videoHeight>vid.videoWidth,dw=tall?Ht*vid.videoWidth/vid.videoHeight:W;g.drawImage(vid,(W-dw)/2,0,dw,Ht)}
 if(mode=="court"&&!recording){g.strokeStyle="#ffd60a";g.lineWidth=3;g.beginPath();S.court.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));if(S.court.length==4)g.closePath();g.stroke();S.court.forEach(([x,y],i)=>{dot(x,y,"#ffd60a");text(i+1,x+10,y-8)})}
-{for(const k of["a","b"]){const p0=at(S["p"+k],t),p=p0&&toPic(p0.x,p0.y,t,true);if(p){g.strokeStyle="#22d3ee";g.lineWidth=4;g.beginPath();g.ellipse(p.x,p.y,28,10,0,0,7);g.stroke()}}}
+{for(const k of["a","b"]){const p0=S["p"+k].some(q=>Math.abs(q.t-t)<1)&&at(S["p"+k],t),p=p0&&toPic(p0.x,p0.y,t,true);if(p){g.strokeStyle="#22d3ee";g.lineWidth=4;g.beginPath();g.ellipse(p.x,p.y,28,10,0,0,7);g.stroke()}}}
 if(!show)return;const[s,end]=window_(t),u=Ht/720;
 const pts=[...S.hits,...S.path].filter(p=>p.t>s&&p.t<=t+.02&&p.t>t-1.6).sort((a,b)=>a.t-b.t);
 const last=S.hits.filter(h=>h.t<=t+.02&&h.t>s).pop(),c=COL[last?last.p:"a"];
