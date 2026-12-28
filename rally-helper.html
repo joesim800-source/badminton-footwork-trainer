@@ -156,15 +156,17 @@ button.on{background:#c2410c;border-color:#c2410c}
 .p{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700}.p b{margin-left:auto;padding-left:10px;font-size:21px}
 .p i{width:10px;height:10px;border-radius:50%}
 #langs{display:flex;gap:4px;grid-column:1/-1}#langs button{flex:1;padding:2px;min-height:32px}
-#bar,#bar2{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px;align-content:center;background:#111;overflow-y:auto;left:0;right:0;bottom:0}
+#bar,#bar2{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:6px;align-content:safe center;background:#111;overflow-y:auto;left:0;right:0;bottom:0}
 #bar button,#bar2 button{font-size:13px;line-height:1.15;padding:4px;min-height:38px;min-width:0}
 #bar #pa,#bar #pb{font-size:17px;font-weight:700;min-height:58px;overflow:hidden}
 #bar #pa{border-color:#ff8a3d}#bar #pb{border-color:#b48cff}
 #savev,#close{grid-column:1/-1}
-#cam,#rpv{object-position:center}
+#cam,#rpv,#ov{object-position:center}
+#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:1}#ov.edit{pointer-events:auto;touch-action:none;z-index:3}
+#edit{left:50%;top:10px;transform:translateX(-50%);z-index:4;display:flex;gap:6px;align-items:center;background:rgba(17,17,17,.85);border-radius:12px;padding:6px 8px;font-size:13px}#edit button{font-size:13px;min-height:36px;padding:4px 10px;white-space:nowrap}
 @media (orientation:landscape){
- #bar,#bar2{left:auto;top:0;width:172px}
- body:not(.clean) #cam,#rpv{width:calc(100% - 172px)}
+ #bar,#bar2{left:auto;top:0;width:172px}#bar button{min-height:36px}
+ body:not(.clean) #cam,body:not(.clean) #ov,#rpv{width:calc(100% - 172px)}
 }
 body.clean #bar{display:none}
 #toast{left:50%;top:12px;transform:translateX(-50%);background:#c2410c;border-radius:10px;padding:8px 14px;z-index:9;max-width:80%;font-size:14px}
@@ -174,6 +176,8 @@ body.clean #bar{display:none}
 [hidden]{display:none!important}
 </style>
 <video id="cam" class="full" playsinline autoplay muted></video>
+<canvas id="ov"></canvas>
+<div class="abs" id="edit" hidden><span data-t="drag"></span><button id="eauto" data-t="auto"></button><button id="eok" class="on" data-t="ok"></button></div>
 <div class="abs" id="board">
  <div class="p"><i style="background:#ff8a3d"></i><span id="la">A</span><b id="sa">0</b></div>
  <div class="p"><i style="background:#b48cff"></i><span id="lb">B</span><b id="sb">0</b></div>
@@ -190,6 +194,7 @@ body.clean #bar{display:none}
  <button id="replay" class="on big" data-t="replay" hidden></button>
  <button class="big" id="recb" hidden></button><button class="big on" id="savev" hidden></button>
  <button class="big" id="swap" data-t="swap"></button>
+ <button id="dbl"></button><button id="align" data-t="align"></button>
  <button id="undo" data-t="undo"></button><button id="reset" data-t="reset"></button><button id="full" data-t="full"></button>
 </div>
 <div class="abs" id="rp" hidden>
@@ -202,9 +207,9 @@ body.clean #bar{display:none}
 </div>
 <script>
 const T={
-zh:{full:"⛶ 全屏",hide:"点画面可以隐藏 / 显示按钮",swap:"⇄ 换场",rec:"● 录影",stoprec:"■ 停止",savev:"⬇ 保存影片",nosave:"保存不了，请改用手机的屏幕录制。",go:"打开镜头",tip:"手机打横固定好。点画面下方的名字加分。",replay:"⟲ 回放",undo:"撤销",reset:"归零",close:"关闭回放",zoom:"点画面放大落点",sure:"再按归零",no:"打不开镜头。请用 Safari 或 Chrome 打开这个链接（不是在 Claude App 里），并允许使用镜头。",norec:"这台手机不支持回放，只能计分。",wait:"还没有画面可回放"},
-en:{full:"⛶ Full screen",hide:"Tap the picture to hide or show the buttons",swap:"⇄ Swap sides",rec:"● Record",stoprec:"■ Stop",savev:"⬇ Save video",nosave:"Couldn't save. Use your phone's screen recorder instead.",go:"Open camera",tip:"Mount the phone sideways. Tap a name button to add a point.",replay:"⟲ Replay",undo:"Undo",reset:"Reset",close:"Close replay",zoom:"Tap the picture to zoom in",sure:"Tap again",no:"Can't open the camera. Open this link in Safari or Chrome (not inside the Claude app) and allow camera access.",norec:"Replay isn't supported on this phone; scoring still works.",wait:"Nothing to replay yet"},
-ms:{full:"⛶ Skrin penuh",hide:"Tekan gambar untuk sorok / papar butang",swap:"⇄ Tukar gelanggang",rec:"● Rakam",stoprec:"■ Henti",savev:"⬇ Simpan video",nosave:"Tidak dapat disimpan. Guna perakam skrin telefon.",go:"Buka kamera",tip:"Pasang telefon secara melintang. Tekan butang nama untuk tambah mata.",replay:"⟲ Ulang tayang",undo:"Buat asal",reset:"Set semula",close:"Tutup",zoom:"Tekan gambar untuk zum",sure:"Tekan lagi",no:"Kamera tidak dapat dibuka. Buka pautan ini dalam Safari atau Chrome (bukan dalam aplikasi Claude) dan benarkan kamera.",norec:"Ulang tayang tidak disokong; kiraan mata masih berfungsi.",wait:"Belum ada rakaman"}};
+zh:{single:"单打",double:"双打",align:"◎ 对场地",drag:"把 4 个点拖到黄线对准白线",auto:"自动找",ok:"完成",finding:"找场地中…",learn:"认人中…",lost:"自动找不到场地。按「◎ 对场地」手动对一次。",found:"场地对好了 ✓",inn:"界内",out:"界外",line:"太靠近线，看不准",first:"先对好场地，才能看落点",full:"⛶ 全屏",hide:"点画面可以隐藏 / 显示按钮",swap:"⇄ 换场",rec:"● 录影",stoprec:"■ 停止",savev:"⬇ 保存影片",nosave:"保存不了，请改用手机的屏幕录制。",go:"打开镜头",tip:"手机打横固定好。点画面下方的名字加分。",replay:"⟲ 回放",undo:"撤销",reset:"归零",close:"关闭回放",zoom:"点一下放大，再点球的落点",sure:"再按归零",no:"打不开镜头。请用 Safari 或 Chrome 打开这个链接（不是在 Claude App 里），并允许使用镜头。",norec:"这台手机不支持回放，只能计分。",wait:"还没有画面可回放"},
+en:{single:"Singles",double:"Doubles",align:"◎ Align court",drag:"Drag the 4 dots until the lines match",auto:"Auto",ok:"Done",finding:"Finding court…",learn:"Finding players…",lost:"Court not found. Tap “Align court” to set it by hand once.",found:"Court aligned ✓",inn:"IN",out:"OUT",line:"Too close to call",first:"Align the court first",full:"⛶ Full screen",hide:"Tap the picture to hide or show the buttons",swap:"⇄ Swap sides",rec:"● Record",stoprec:"■ Stop",savev:"⬇ Save video",nosave:"Couldn't save. Use your phone's screen recorder instead.",go:"Open camera",tip:"Mount the phone sideways. Tap a name button to add a point.",replay:"⟲ Replay",undo:"Undo",reset:"Reset",close:"Close replay",zoom:"Tap to zoom, tap again where the shuttle landed",sure:"Tap again",no:"Can't open the camera. Open this link in Safari or Chrome (not inside the Claude app) and allow camera access.",norec:"Replay isn't supported on this phone; scoring still works.",wait:"Nothing to replay yet"},
+ms:{single:"Perseorangan",double:"Beregu",align:"◎ Laras",drag:"Seret 4 titik hingga garis sepadan",auto:"Auto",ok:"Siap",finding:"Mencari gelanggang…",learn:"Mencari pemain…",lost:"Gelanggang tidak dijumpai. Tekan “Laras” untuk tetapkan sendiri.",found:"Gelanggang sedia ✓",inn:"MASUK",out:"KELUAR",line:"Terlalu dekat garisan",first:"Laraskan gelanggang dahulu",full:"⛶ Skrin penuh",hide:"Tekan gambar untuk sorok / papar butang",swap:"⇄ Tukar gelanggang",rec:"● Rakam",stoprec:"■ Henti",savev:"⬇ Simpan video",nosave:"Tidak dapat disimpan. Guna perakam skrin telefon.",go:"Buka kamera",tip:"Pasang telefon secara melintang. Tekan butang nama untuk tambah mata.",replay:"⟲ Ulang tayang",undo:"Buat asal",reset:"Set semula",close:"Tutup",zoom:"Tekan untuk zum, tekan lagi di tempat bulu jatuh",sure:"Tekan lagi",no:"Kamera tidak dapat dibuka. Buka pautan ini dalam Safari atau Chrome (bukan dalam aplikasi Claude) dan benarkan kamera.",norec:"Ulang tayang tidak disokong; kiraan mata masih berfungsi.",wait:"Belum ada rakaman"}};
 const $=i=>document.getElementById(i);
 let S={lang:"zh",na:"A",nb:"B",pts:[]},stream=null,recs=[],rate=.25,url=null;
 try{Object.assign(S,JSON.parse(localStorage.getItem("live-score"))||{})}catch(e){}
@@ -212,15 +217,17 @@ let main=null,began=0,out=null,dl=null;
 const save=()=>{try{localStorage.setItem("live-score",JSON.stringify(S))}catch(e){}},L=()=>T[S.lang];
 function ui(){document.documentElement.lang=S.lang;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=L()[e.dataset.t]);
 for(const k of["a","b"]){const n=S["n"+k]||k.toUpperCase();$("l"+k).textContent=n;$("s"+k).textContent=S.pts.filter(p=>p==k).length;$("p"+k).textContent="+1 "+n}
+$("dbl").textContent=S.dbl?L().double:L().single;
 $("recb").textContent=main?L().stoprec+" "+Math.floor((Date.now()-began)/1000)+"s":L().rec;$("savev").textContent=L().savev;
 $("board").style.cssText=S.swap?"display:flex;flex-direction:column-reverse":"";
 const A=$("pa"),B=$("pb");if(S.swap)B.after(A);else A.after(B);
 for(const l in T)$("l-"+l).classList.toggle("on",l==S.lang);save()}
 for(const l in T)$("l-"+l).onclick=()=>{S.lang=l;ui()};
 for(const k of["a","b"]){$("p"+k).onclick=()=>{S.pts.push(k);ui()};$("n"+k).value=S["n"+k];$("n"+k).oninput=e=>{S["n"+k]=e.target.value;ui()}}
-$("swap").onclick=()=>{S.swap=!S.swap;ui()};
+$("swap").onclick=()=>{S.swap=!S.swap;ui();over()};
+$("dbl").onclick=()=>{S.dbl=!S.dbl;ui();setCourt()};
 $("undo").onclick=()=>{S.pts.pop();ui()};
-let armed=0;$("reset").onclick=e=>{if(Date.now()-armed>3000){armed=Date.now();e.target.textContent=L().sure;setTimeout(ui,3000)}else{S.pts=[];armed=0;ui()}};
+let armed=0;$("reset").onclick=e=>{if(Date.now()-armed>3000){armed=Date.now();e.target.textContent=L().sure;setTimeout(ui,3000)}else{S.pts=[];armed=0;D={a:0,b:0};land=[];ui();over()}};
 /* two overlapping recorders, offset 8 s, each restarted every 16 s: the older one always holds 8-16 s */
 function record(r){const type=["video/mp4","video/webm"].find(x=>MediaRecorder.isTypeSupported(x));
 const m=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:5e6}:{}),c=[];
@@ -234,13 +241,14 @@ $("go").onclick=async()=>{await goFull();
 try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},audio:false})}
 catch(e){$("msg").removeAttribute("data-t");$("msg").textContent=L().no;return}
 try{const au=await navigator.mediaDevices.getUserMedia({audio:true});au.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}
-$("cam").srcObject=stream;$("cam").play().catch(()=>{});$("start").hidden=true;$("recb").hidden=false;goFull();alertBar(L().hide);
+$("cam").srcObject=stream;$("cam").play().catch(()=>{});$("start").hidden=true;$("recb").hidden=false;goFull();alertBar(L().hide);setTimeout(findCourt,1500);loopTrack();
 try{startRec();$("replay").hidden=false}catch(e){alertBar(L().norec)}
 try{await navigator.wakeLock.request("screen")}catch(e){}};
 let tt=0;function alertBar(t){$("toast").textContent=t;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,3500)}
 /* full screen hides the browser's address bar; landscape lock only works while full screen */
-async function goFull(){try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:"hide"})}catch(e){}try{await screen.orientation.lock("landscape")}catch(e){}}
-$("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():goFull();
+let wantFull=false;document.addEventListener("click",()=>{if(wantFull&&!document.fullscreenElement)goFull()});
+async function goFull(){wantFull=true;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:"hide"})}catch(e){}try{await screen.orientation.lock("landscape")}catch(e){}}
+$("full").onclick=e=>{e.stopPropagation();if(document.fullscreenElement){wantFull=false;document.exitFullscreen()}else goFull()};
 $("cam").onclick=()=>document.body.classList.toggle("clean");
 const v=$("rpv");
 $("replay").onclick=async()=>{const live=recs.filter(r=>r.m&&r.m.state=="recording");if(!live.length||Date.now()-Math.min(...live.map(r=>r.t))<1500){alertBar(L().wait);return}
@@ -255,14 +263,163 @@ $("pause").onclick=()=>v.paused?v.play():v.pause();
 $("back").onclick=()=>{v.pause();v.currentTime=Math.max(0,v.currentTime-1/30)};
 $("fwd").onclick=()=>{v.pause();v.currentTime+=1/30};
 document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>{rate=+b.dataset.r;v.playbackRate=rate;document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",x==b))});
-v.onclick=e=>{if(v.style.transform){v.style.transform="";return}const r=v.getBoundingClientRect();v.style.transformOrigin=`${e.clientX-r.left}px ${e.clientY-r.top}px`;v.style.transform="scale(2.5)"};
+v.onclick=e=>{const r=v.getBoundingClientRect();
+if(!v.style.transform){v.style.transformOrigin=`${e.clientX-r.left}px ${e.clientY-r.top}px`;v.style.transform="scale(2.5)";return}
+v.style.transform="";if(!Hi){alertBar(L().first);return}
+const k=Math.min(r.width/v.videoWidth,r.height/v.videoHeight),p=ap(Hi,(e.clientX-r.left-(r.width-v.videoWidth*k)/2)/(v.videoWidth*k),(e.clientY-r.top-(r.height-v.videoHeight*k)/2)/(v.videoHeight*k));
+const a=S.dbl?0:.46,m=Math.min(p[0]-a,6.1-a-p[0],p[1],13.4-p[1]);
+land.push({x:p[0],y:p[1],in:m>=0});if(land.length>30)land.shift();alertBar(Math.abs(m)<.1?L().line:m>0?L().inn:L().out);over()};
 $("close").onclick=()=>{v.pause();v.removeAttribute("src");v.load();URL.revokeObjectURL(url);$("rp").hidden=true;startRec()};
+/* ==== automatic court + player following. Heavy work runs in a worker so the picture stays smooth ==== */
+function trackLib(){
+/* ---- court fitting + player tracking (all on the phone, no network) ----
+   Court coordinates in metres: x 0..6.1, y 0 (far baseline) .. 13.4 (near baseline), net at 6.7.
+   Q = 4 image points (0..1): far-left corner, far-right corner, and where the near short service line meets the outer side lines. */
+const REF=[[0,0],[6.1,0],[6.1,8.68],[0,8.68]];
+const LINES=[[0,0,0,13.4],[.46,0,.46,13.4],[5.64,0,5.64,13.4],[6.1,0,6.1,13.4],[0,0,6.1,0],[0,.76,6.1,.76],[0,4.72,6.1,4.72],[0,8.68,6.1,8.68],[0,12.64,6.1,12.64],[0,13.4,6.1,13.4],[3.05,0,3.05,4.72],[3.05,8.68,3.05,13.4]];
+function solveH(a,b){const M=[];a.forEach(([x,y],i)=>{const[u,v]=b[i];M.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v])});
+for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];if(Math.abs(M[c][c])<1e-12)return null;
+for(let r=0;r<8;r++)if(r!=c){const f=M[r][c]/M[c][c];if(f)for(let k=c;k<9;k++)M[r][k]-=f*M[c][k]}}return M.map((r,i)=>r[8]/r[i])}
+function ap(h,x,y){const w=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w,w]}
+/* line maps: thin bright stripes with the same floor colour on both sides. [0] upright stripes, [1] lying stripes */
+function lineMap(d,W,H){const g=new Float32Array(W*H),a=new Float32Array(W*H),b=new Float32Array(W*H);for(let i=0;i<W*H;i++)g[i]=Math.min(d[i*4],d[i*4+1],d[i*4+2]);
+const k=5,f=(c,p,q)=>Math.min(1,Math.max(0,c-Math.max(p,q)-8)/25)*Math.max(0,1-Math.abs(p-q)/40);
+for(let y=k;y<H-k;y++)for(let x=k;x<W-k;x++){const i=y*W+x;a[i]=f(g[i],g[i-k],g[i+k]);b[i]=Math.max(f(g[i],g[i-3*W],g[i+3*W]),f(g[i],g[i-k*W],g[i+k*W]))}return[a,b]}
+function blur1(m,W,H,r){const t=new Float32Array(W*H),o=new Float32Array(W*H);for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0;for(let k=-r;k<=r;k++){const q=x+k;if(q>=0&&q<W)v=Math.max(v,m[y*W+q]*(1-Math.abs(k)/(r+1)))}t[y*W+x]=v}
+for(let y=0;y<H;y++)for(let x=0;x<W;x++){let v=0;for(let k=-r;k<=r;k++){const q=y+k;if(q>=0&&q<H)v=Math.max(v,t[q*W+x]*(1-Math.abs(k)/(r+1)))}o[y*W+x]=v}return o}
+const blur=(m,W,H,r)=>m.map(x=>blur1(x,W,H,r));
+/* every visible pixel of the drawn court that has a real line under it counts for, every one without counts against */
+function fitScore(q,m,W,H,N=36){const h=solveH(REF,q);if(!h)return -9;let tot=0,near=0;
+for(const[ax,ay,bx,by]of LINES){let px=0,py=0,on=0,s=0,len=0;for(let i=0;i<=N;i++){const p=ap(h,ax+(bx-ax)*i/N,ay+(by-ay)*i/N);const x=p[0]*W,y=p[1]*H,vis=p[2]>0&&x>=6&&y>=6&&x<W-6&&y<H-6;
+if(vis&&on){const dx=Math.abs(x-px),dy=Math.abs(y-py),l=Math.min(1440/N,Math.hypot(dx,dy)),j=(y|0)*W+(x|0);s+=l*(dy>dx*1.2?m[0][j]:dx>dy*2.2?m[1][j]:Math.max(m[0][j],m[1][j]));len+=l}on=vis;px=x;py=y}
+if(len>4){const r=s/len;tot+=Math.sqrt(len)*(r-.38)}}return tot/40}
+function okQ(q){const[a,b,c,d]=q,wf=b[0]-a[0],ws=c[0]-d[0],hy=(c[1]+d[1]-a[1]-b[1])/2;/* both cross lines must lean about the same way, or it is not one flat court */
+const s1=(b[1]-a[1])/wf,s2=(c[1]-d[1])/(c[0]-d[0]);if(Math.abs(s1-s2)>.08)return false;return wf>.1&&ws/wf>1.35&&ws/wf<3.6&&hy>.055&&hy<.5&&Math.abs(b[1]-a[1])<.09&&Math.abs(c[1]-d[1])<.12&&a[0]>-.1&&b[0]<1.1&&a[1]>.2}
+function climb(q,m,W,H,step,rounds){let s=fitScore(q,m,W,H);for(let r=0;r<rounds;r++){let better=false;
+const mv=[];for(let i=0;i<4;i++)for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]])mv.push([[i,x,y]]);
+for(const g of[[0,1],[2,3],[0,1,2,3],[0,3],[1,2]])for(const[x,y]of[[1,0],[-1,0],[0,1],[0,-1]])mv.push(g.map(i=>[i,x,y]));
+mv.push([[0,-1,0],[1,1,0]],[[0,1,0],[1,-1,0]],[[3,-1,0],[2,1,0]],[[3,1,0],[2,-1,0]]);
+for(const g of mv){const n=q.map(p=>[...p]);for(const[i,x,y]of g){n[i][0]+=x*step;n[i][1]+=y*step*W/H}if(!okQ(n))continue;const t=fitScore(n,m,W,H);if(t>s+1e-5){s=t;q=n;better=true}}
+if(!better){step/=2;if(step<.0006)break}}return{q,s}}
+/* find the court by itself: pick out the long straight stripes, then try which pair of cross lines + pair of long lines they could be */
+function stripes(raw,W,H){const A=180,R=Math.ceil(Math.hypot(W,H)),acc=new Float32Array(A*(2*R+1)),ct=[],sn=[];for(let a=0;a<A;a++){ct.push(Math.cos(a*Math.PI/A));sn.push(Math.sin(a*Math.PI/A))}
+for(let y=Math.floor(H*.25);y<H-6;y++)for(let x=6;x<W-6;x++){const i=y*W+x,p=raw[0][i],q=raw[1][i];if(p<.35&&q<.35)continue;
+for(let a=0;a<A;a++){const flat=a>=72&&a<=108,v=flat?q:p>q?p:q;if(v>=.35)acc[a*(2*R+1)+Math.round(x*ct[a]+y*sn[a])+R]+=v}}
+const pick=(ok,n)=>{const o=[];const used=[];while(o.length<n){let b=0,bi=-1;for(let a=0;a<A;a++){if(!ok(a))continue;for(let r=0;r<2*R+1;r++){const v=acc[a*(2*R+1)+r];if(v>b){let c=true;for(const u of used){let da=Math.abs(u[0]-a),rr=r-R;if(da>90){da=180-da;rr=-rr}if(da<=5&&Math.abs(u[1]-rr)<=(da>2?12:6)){c=false;break}}if(c){b=v;bi=a*(2*R+1)+r}}}}if(b<18)break;const a=(bi/(2*R+1))|0,r=bi%(2*R+1)-R;used.push([a,r]);o.push([ct[a],sn[a],-r])}return o};
+return[pick(a=>a>=78&&a<=102,13),pick(a=>a<76||a>104,16)]}
+async function autoCourt(d,W,H){const raw=lineMap(d,W,H),mid=blur(raw,W,H,4),fine=blur(raw,W,H,3),[h,v]=stripes(raw,W,H),X=(a,b)=>{const w=a[0]*b[1]-a[1]*b[0];return Math.abs(w)<1e-6?null:[(a[1]*b[2]-a[2]*b[1])/w/W,(a[2]*b[0]-a[0]*b[2])/w/H]};
+const xs=[0,.46,3.05,5.64,6.1],ys=[0,.76,4.72,8.68,12.64,13.4];let c=[],k=0;
+for(const p of h)for(const q of h){if(p===q)continue;const yp=-(p[2]+p[0]*W/2)/p[1],yq=-(q[2]+q[0]*W/2)/q[1];if(yq-yp<H*.03)continue;
+if(++k%12==0)await new Promise(r=>setTimeout(r));
+for(const l of v)for(const m of v){if(l===m)continue;const a=X(l,p),b=X(m,p),e=X(m,q),f=X(l,q);if(!a||!b||!e||!f)continue;const wt=b[0]-a[0],wb=e[0]-f[0];if(wt<.03||wb<wt*1.05||wt>1.5||wb>4)continue;
+for(let yi=0;yi<5;yi++)for(let yj=yi+1;yj<6;yj++)for(let xi=0;xi<4;xi++)for(let xj=xi+1;xj<5;xj++){const x0=xs[xi],x1=xs[xj],y0=ys[yi],y1=ys[yj];
+/* cheap plausibility: how fast the court widens fixes how far away the phone is */
+const cam=(wb/wt*y1-y0)/(wb/wt-1);if(cam<13.2||cam>22)continue;
+const g=solveH([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],[a,b,e,f]);if(!g)continue;const Q=REF.map(r=>{const t=ap(g,r[0],r[1]);return t[2]>0?[t[0],t[1]]:[9,9]});if(!okQ(Q))continue;
+const s=fitScore(Q,mid,W,H,14);if(c.length<60||s>c[c.length-1].s){c.push({q:Q,s});c.sort((a,b)=>b.s-a.s);if(c.length>60)c.pop()}}}}
+let best={q:null,s:-9},n=0;const seen=[];for(const e of c){if(seen.some(q=>q.every((p,i)=>Math.hypot(p[0]-e.q[i][0],p[1]-e.q[i][1])<.02)))continue;seen.push(e.q);if(++n>9)break;const r=climb(e.q,fine,W,H,.004,12);if(r.s>best.s)best=r;await new Promise(r=>setTimeout(r))}
+return best}
+/* several pictures -> one without the people walking through it */
+function still(fs){const n=fs[0].length,o=new Uint8ClampedArray(n),k=fs.length,t=new Uint8Array(k);for(let i=0;i<n;i++){for(let j=0;j<k;j++){const v=fs[j][i];let q=j-1;while(q>=0&&t[q]>v){t[q+1]=t[q];q--}t[q+1]=v}o[i]=t[k>>1]}return o}
+function snap(q,d,W,H){const raw=lineMap(d,W,H);return climb(climb(q,blur(raw,W,H,4),W,H,.006,12).q,blur(raw,W,H,2),W,H,.003,25)}
+
+/* players: compare each picture with the empty court (a rolling median), then keep person-sized shapes standing on this court */
+function Tracker(W,H){const K=15,N=W*H,buf=[],bg=new Uint8Array(N*3),mask=new Uint8Array(N),CW=W>>2,CH=H>>2,tmp=new Uint8Array(K);let at=0,lastS=-1e9,row=0,passes=0,pl=[];
+const med=(y0,y1)=>{const k=buf.length;for(let i=y0*W*3;i<y1*W*3;i++){for(let j=0;j<k;j++){const v=buf[j][i];let q=j-1;while(q>=0&&tmp[q]>v){tmp[q+1]=tmp[q];q--}tmp[q+1]=v}bg[i]=tmp[k>>1]}};
+return{get ready(){return passes>0},get players(){return pl},reset(){buf.length=0;passes=0;row=0;pl=[];lastS=-1e9},
+step(d,now,Hi,Hf,per){
+if(now-lastS>(buf.length<K?500:3000)){lastS=now;const s=buf.length<K?new Uint8Array(N*3):buf[at];for(let i=0,j=0;i<N*4;i+=4){s[j++]=d[i];s[j++]=d[i+1];s[j++]=d[i+2]}if(buf.length<K)buf.push(s);else at=(at+1)%K}
+if(buf.length>=7){const h=Math.ceil(H/(passes?16:4)),e=Math.min(H,row+h);med(row,e);row=e;if(row>=H){row=0;passes++}}
+if(!passes)return pl;
+const netY=ap(Hf,3.05,6.7)[1]*H;mask.fill(0);const top=Math.max(0,Math.floor((Math.min(ap(Hf,0,0)[1],ap(Hf,6.1,0)[1])-.16)*H));
+for(let y=top;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x,a=i*4,b=i*3,r=d[a],g=d[a+1],l=d[a+2],R=bg[b],G=bg[b+1],B=bg[b+2],m=Math.max(Math.abs(r-R),Math.abs(g-G),Math.abs(l-B));if(m<(y<netY?18:26))continue;
+/* same colour but a bit darker = shadow or floor reflection */
+const p=(r+4)/(R+4),q=(g+4)/(G+4),s=(l+4)/(B+4),mx=Math.max(p,q,s),mn=Math.min(p,q,s);if(mx<1.02&&mn>.5&&mx-mn<.16)continue;mask[i]=m}
+const cell=new Uint8Array(CW*CH),lab=new Int32Array(CW*CH);for(let cy=top>>2;cy<CH;cy++)for(let cx=0;cx<CW;cx++){let n=0;for(let y=0;y<4;y++)for(let x=0;x<4;x++)n+=mask[(cy*4+y)*W+cx*4+x]?1:0;if(n>=5)cell[cy*CW+cx]=1}
+const found=[],st=[];for(let i=0;i<cell.length;i++){if(!cell[i]||lab[i])continue;let x0=1e9,x1=0,y0=1e9,y1=0,n=0;st.push(i);lab[i]=1;while(st.length){const c=st.pop(),x=c%CW,y=(c/CW)|0;n++;x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+for(let dy=-2;dy<=2;dy++)for(let dx=-1;dx<=1;dx++){const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=CW||Y>=CH)continue;const k=Y*CW+X;if(cell[k]&&!lab[k]){lab[k]=1;st.push(k)}}}
+if(n<4)continue;
+/* lowest solid row = feet */
+/* a floor reflection is much fainter than the body above it: only count pixels about half as strong as the body */
+let fy=-1,sx=0,sn=0;const hist=new Uint32Array(256);let hn=0;for(let y=y0*4;y<y0*4+(y1-y0+1)*2;y++)for(let x=x0*4;x<x1*4+4;x++){const v=mask[y*W+x];if(v){hist[v]++;hn++}}let solid=255,acc=0;while(solid>30&&acc<hn*.3)acc+=hist[solid--];solid=Math.max(34,solid*.72);const X0=x0*4,X1=x1*4+4,need=Math.max(2,(X1-X0)*.05);for(let y=Math.min(H-1,y1*4+3);y>=y0*4;y--){let c=0;const lv=y>netY?solid:1;for(let x=X0;x<X1;x++)if(mask[y*W+x]>=lv)c++;if(c>=need){fy=y;break}}if(fy<0)continue;
+/* taller than a person can be = reflection hanging below the shoes: put the feet where a 1.75 m person would stand */
+const tallAt=v=>{const c=ap(Hi,(X0+X1)/2/W,v/H),l=ap(Hf,c[0]-.5,c[1]),r=ap(Hf,c[0]+.5,c[1]);return 1.75*(r[0]-l[0])*W};
+if(fy>netY&&fy-y0*4>tallAt(fy)*1.22){let v=y0*4+8;while(v<fy&&v-y0*4<tallAt(v)*1.04)v++;fy=v}
+const hh=fy-y0*4;for(let y=Math.max(0,Math.round(fy-hh*.45));y<=fy;y++)for(let x=X0;x<X1;x++)if(mask[y*W+x]){const w=mask[y*W+x]>=(y>netY?solid:1)?1:0;sx+=x*w;sn+=w}if(!sn)continue;
+const fx=sx/sn,p=ap(Hi,fx/W,(fy+1)/H);if(p[0]<-.7||p[0]>6.8||p[1]<-.8||p[1]>14.6)continue;
+const l=ap(Hf,p[0]-.5,p[1]),r=ap(Hf,p[0]+.5,p[1]),tall=1.7*(r[0]-l[0])*W,wd=X1-X0;if(hh<tall*.45||hh>tall*1.75||wd>tall*1.7||n*16<tall*tall*.07)continue;
+found.push({x:Math.min(6.1,Math.max(0,p[0])),y:Math.min(13.4,Math.max(0,p[1])),u:fx/W,v:(fy+1)/H,n:n/(tall*tall),far:p[1]<6.7})}
+/* match to the players we already follow, per half */
+for(const far of[true,false]){const f=found.filter(o=>o.far==far),mine=pl.filter(o=>o.far==far);
+for(const t of mine){let best=null,bd=1e9;for(const o of f){if(o.used)continue;const dd=Math.hypot(o.x-t.x,(o.y-t.y)*(far?.6:1));if(dd<bd){bd=dd;best=o}}const gap=(now-t.t)/1000;
+if(best&&bd<1.2+7*gap){best.used=1;const k=far?.35:.55;t.x+=(best.x-t.x)*k;t.y+=(best.y-t.y)*k;t.u+=(best.u-t.u)*k;t.v+=(best.v-t.v)*k;t.t=now;
+const mvd=Math.hypot(t.x-t.ax,t.y-t.ay);t.add=0;if(mvd>(far?.5:.3)){t.add=mvd;t.ax=t.x;t.ay=t.y}t.trail.push([t.x,t.y]);if(t.trail.length>18)t.trail.shift()}else t.add=0}
+f.filter(o=>!o.used).sort((a,b)=>b.n-a.n).forEach(o=>{if(pl.filter(q=>q.far==far).length<per)pl.push({...o,t:now,ax:o.x,ay:o.y,add:0,trail:[[o.x,o.y]]})})}
+pl=pl.filter(t=>now-t.t<1500);for(const far of[true,false]){const m=pl.filter(t=>t.far==far);if(m.length>per)pl=pl.filter(t=>t.far!=far||m.slice(0,per).includes(t))}
+return pl}}}
+
+return{solveH,ap,REF,LINES,lineMap,blur,fitScore,autoCourt,snap,still,Tracker}}
+function trackWorker(L){let T=null,Hf=null,Hi=null,q=null,s0=0,per=1,bad=0;
+const score=(d,W,H)=>L.fitScore(q,L.blur(L.lineMap(d,W,H),W,H,3),W,H);
+onmessage=async({data:m})=>{const d=m.d&&new Uint8ClampedArray(m.d),{W,H}=m;
+if(m.op=="find"){const r=await L.autoCourt(L.still(m.fs.map(f=>new Uint8ClampedArray(f))),W,H);postMessage({op:"court",q:r.q,s:r.s,auto:true})}
+else if(m.op=="snap"){const r=L.snap(m.q,d,W,H);postMessage({op:"court",q:r.s>.3?r.q:m.q,s:r.s})}
+else if(m.op=="set"){q=m.q;per=m.per;Hf=L.solveH(L.REF,q);Hi=L.solveH(q,L.REF);s0=0;bad=0;if(T&&!m.keep)T.reset()}
+else if(m.op=="step"){if(!T||T.W!=W||T.H!=H){T=L.Tracker(W,H);T.W=W;T.H=H}const p=T.step(d,m.now,Hi,Hf,per);let moved=false;
+if(m.check){const s=score(d,W,H);if(!s0)s0=s;else if(s0>.6&&s<s0*.3){if(++bad>=2)moved=true}else bad=0}
+postMessage({op:"pl",pl:p,ready:T.ready,moved})}}}
+const{solveH,ap,REF,LINES}=trackLib();
+let wk=null,busy=false,phase="off",Q=null,Hf=null,Hi=null,pl=[],ready=false,D={a:0,b:0},land=[],tries=0,lastCheck=0;
+const gc=document.createElement("canvas"),gx=gc.getContext("2d",{willReadFrequently:true}),ov=$("ov"),ox=ov.getContext("2d");
+const farTeam=()=>S.swap?"b":"a",team=far=>far?farTeam():farTeam()=="a"?"b":"a",TC={a:"#ff8a3d",b:"#b48cff"};
+function grab(){const c=$("cam");if(!c.videoWidth)return null;const W=640,H=Math.round(640*c.videoHeight/c.videoWidth);if(gc.width!=W||gc.height!=H){gc.width=W;gc.height=H}gx.drawImage(c,0,0,W,H);return{d:gx.getImageData(0,0,W,H).data.buffer,W,H}}
+function send(m,f){busy=true;wk.postMessage({...m,...f},f?[f.d]:[])}
+function startWorker(){if(wk)return;wk=new Worker(URL.createObjectURL(new Blob(["("+trackWorker+")(("+trackLib+")())"],{type:"text/javascript"})));
+wk.onmessage=({data:m})=>{busy=false;
+if(m.op=="court"){if(phase=="edit"&&m.auto&&m.s<=.85){alertBar(L().lost);return}
+if(m.auto&&m.s<=.85){if(phase!="find")return;if(++tries<4)setTimeout(()=>{if(phase=="find")sendFind()},2500);else{phase="off";alertBar(L().lost);over()}return}
+if(phase=="edit"){Q=m.q;setH();if(m.auto)endEdit();else{phase="on";setCourt();alertBar(L().found)}over();return}
+Q=m.q;phase="on";setCourt();alertBar(L().found)}
+else if(m.op=="pl"){if(phase!="on")return;pl=m.pl;ready=m.ready;for(const p of pl)D[team(p.far)]+=p.add;if(m.moved){phase="find";tries=0;Q=null;Hi=Hf=null;pl=[];sendFind()}}
+over()};wk.onerror=()=>{busy=false;phase="off"}}
+function setH(){Hf=solveH(REF,Q);Hi=solveH(Q,REF)}
+function setCourt(){if(!Q||!wk)return;setH();wk.postMessage({op:"set",q:Q,per:S.dbl?2:1})}
+/* 9 pictures over 4 s: players move, the lines do not */
+let shots=[],finding=0;function sendFind(){clearTimeout(finding);shots=[];const next=()=>{if(phase!="find"&&phase!="edit")return;const f=busy?null:grab();if(f){if(shots.length&&(shots[0].W!=f.W||shots[0].H!=f.H))shots=[];shots.push(f)}
+if(shots.length<9){finding=setTimeout(next,450);return}busy=true;const fs=shots.map(x=>x.d);wk.postMessage({op:"find",fs,W:f.W,H:f.H},fs);shots=[]};next();over()}
+function findCourt(){try{startWorker()}catch(e){return}if(phase=="edit")return;phase="find";tries=0;sendFind()}
+function loopTrack(){const t0=performance.now();if(phase=="on"&&!busy&&$("rp").hidden){const f=grab();if(f){const c=t0-lastCheck>20000;if(c)lastCheck=t0;send({op:"step",now:Date.now(),check:c},f)}}setTimeout(loopTrack,Math.max(60,125-(performance.now()-t0)))}
+/* rings under the players + the small court map; used for the live picture and for the recording */
+function drawOver(c,W,H){const u=H/720;c.save();
+if(Hf&&phase=="on")for(const p of pl){const k=team(p.far),l=ap(Hf,p.x-.45,p.y),r=ap(Hf,p.x+.45,p.y),w=Math.max(9*u,(r[0]-l[0])*W/2);c.strokeStyle=TC[k];c.lineWidth=Math.max(2,3.5*u);c.beginPath();c.ellipse(p.u*W,p.v*H,w,w*.36,0,0,7);c.stroke()}
+const mh=286*u,k=mh/13.4,mw=6.1*k,bw=mw+36*u,bh=mh+(S.dbl?30:92)*u,x0=W-bw-14*u,y0=14*u,X=x0+18*u,Y=y0+15*u;
+if(phase!="off"||land.length){c.fillStyle="rgba(24,20,16,.78)";c.fillRect(x0,y0,bw,bh);c.fillStyle="#1f5a45";c.fillRect(X,Y,mw,mh);c.strokeStyle="rgba(255,255,255,.75)";c.lineWidth=1.3*u;
+for(const[a,b,e,f]of LINES){c.beginPath();c.moveTo(X+a*k,Y+b*k);c.lineTo(X+e*k,Y+f*k);c.stroke()}
+c.strokeStyle="#fff";c.lineWidth=3.5*u;c.beginPath();c.moveTo(X-7*u,Y+6.7*k);c.lineTo(X+mw+7*u,Y+6.7*k);c.stroke();
+c.textAlign="center";c.font=`600 ${15*u}px system-ui,sans-serif`;
+if(phase!="on"||!ready){c.fillStyle="rgba(0,0,0,.55)";c.fillRect(X,Y+mh*.18,mw,28*u);c.fillStyle="#fff";c.fillText(phase=="on"?L().learn:L().finding,X+mw/2,Y+mh*.18+19*u,mw-4*u)}
+if(phase=="on")for(const p of pl){const q=TC[team(p.far)];c.strokeStyle=q;c.lineWidth=3*u;c.beginPath();p.trail.forEach(([a,b],i)=>i?c.lineTo(X+a*k,Y+b*k):c.moveTo(X+a*k,Y+b*k));c.stroke();c.fillStyle=q;c.beginPath();c.arc(X+p.x*k,Y+p.y*k,7*u,0,7);c.fill();c.strokeStyle="#fff";c.lineWidth=1.6*u;c.stroke()}
+land.forEach((p,i)=>{const last=i==land.length-1,r=(last?7:4)*u,a=X+Math.min(6.6,Math.max(-.5,p.x))*k,b=Y+Math.min(13.8,Math.max(-.5,p.y))*k;c.strokeStyle=p.in?"#ffe14d":"#ff5a5a";c.lineWidth=(last?3.5:2)*u;c.beginPath();c.moveTo(a-r,b-r);c.lineTo(a+r,b+r);c.moveTo(a+r,b-r);c.lineTo(a-r,b+r);c.stroke()});
+if(!S.dbl)[true,false].forEach((far,i)=>{const t=team(far),y=Y+mh+(26+i*28)*u;c.fillStyle=TC[t];c.beginPath();c.arc(X+6*u,y-6*u,5*u,0,7);c.fill();c.fillStyle="#fff";c.font=`700 ${18*u}px system-ui,sans-serif`;c.textAlign="right";c.fillText("≈"+Math.round(D[t])+" m",X+mw,y)})}
+c.restore()}
+function over(){const c=$("cam");if(!c.videoWidth)return;if(ov.width!=c.videoWidth||ov.height!=c.videoHeight){ov.width=c.videoWidth;ov.height=c.videoHeight}const W=ov.width,H=ov.height;ox.clearRect(0,0,W,H);
+if(phase!="edit"){drawOver(ox,W,H);return}
+const h=solveH(REF,Q);ox.strokeStyle="#ffe14d";ox.lineWidth=H/300;if(h)for(const[a,b,e,f]of LINES){ox.beginPath();let on=false;for(let i=0;i<=24;i++){const p=ap(h,a+(e-a)*i/24,b+(f-b)*i/24);if(p[2]<=0){on=false;continue}on?ox.lineTo(p[0]*W,p[1]*H):ox.moveTo(p[0]*W,p[1]*H);on=true}ox.stroke()}
+Q.forEach(p=>{ox.fillStyle="#c2410c";ox.strokeStyle="#fff";ox.lineWidth=H/240;ox.beginPath();ox.arc(p[0]*W,p[1]*H,H/38,0,7);ox.fill();ox.stroke()})}
+/* by hand: grab anywhere near a dot; it moves slower than the finger so the finger does not hide it */
+let gp=null;function openEdit(){try{startWorker()}catch(e){}phase="edit";if(!Q)Q=[[.4,.45],[.6,.45],[.78,.62],[.22,.62]];ov.classList.add("edit");$("edit").hidden=false;over()}
+function endEdit(){ov.classList.remove("edit");$("edit").hidden=true;phase="on";setCourt();over()}
+$("align").onclick=()=>phase=="edit"?0:openEdit();$("eauto").onclick=()=>{alertBar(L().finding);sendFind()};
+$("eok").onclick=()=>{const q=Q.map(p=>[...p]);ov.classList.remove("edit");$("edit").hidden=true;const go=()=>{const f=grab();if(busy||!f){setTimeout(go,150);return}send({op:"snap",q},f)};go()};
+const at=e=>{const r=ov.getBoundingClientRect(),k=Math.min(r.width/ov.width,r.height/ov.height);return[(e.clientX-r.left-(r.width-ov.width*k)/2)/(ov.width*k),(e.clientY-r.top-(r.height-ov.height*k)/2)/(ov.height*k)]};
+ov.onpointerdown=e=>{const p=at(e);let b=0,bd=9;Q.forEach((q,i)=>{const d=Math.hypot(q[0]-p[0],(q[1]-p[1])*.56);if(d<bd){bd=d;b=i}});gp={i:b,p,o:[...Q[b]]};ov.setPointerCapture(e.pointerId)};
+ov.onpointermove=e=>{if(!gp)return;const p=at(e);Q[gp.i]=[gp.o[0]+(p[0]-gp.p[0])*.7,gp.o[1]+(p[1]-gp.p[1])*.7];over()};ov.onpointerup=ov.onpointercancel=()=>gp=null;
 /* full recording: camera + scoreboard drawn on a canvas, no sound */
 (async()=>{try{dl=await window.claude?.use("downloads")}catch(e){}if(!window.claude)dl={save:async({filename,data})=>{const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=filename;a.click()}}})();
 const cv=document.createElement("canvas"),g=cv.getContext("2d");let tick=0,clock=0;
 function paint(){const c=$("cam");if(c.videoWidth){g.drawImage(c,0,0,cv.width,cv.height);const u=Math.min(cv.width,cv.height)/720;g.save();g.scale(u,u);
 g.fillStyle="rgba(24,20,16,.8)";g.fillRect(16,16,300,108);g.font="700 32px system-ui,sans-serif";
-(S.swap?["b","a"]:["a","b"]).forEach((k,i)=>{const y=60+i*46;g.fillStyle=k=="b"?"#b48cff":"#ff8a3d";g.beginPath();g.arc(38,y-10,8,0,7);g.fill();g.fillStyle="#fff";g.textAlign="left";g.fillText($("l"+k).textContent,58,y,180);g.textAlign="right";g.fillText($("s"+k).textContent,298,y)});g.restore()}}
+(S.swap?["b","a"]:["a","b"]).forEach((k,i)=>{const y=60+i*46;g.fillStyle=k=="b"?"#b48cff":"#ff8a3d";g.beginPath();g.arc(38,y-10,8,0,7);g.fill();g.fillStyle="#fff";g.textAlign="left";g.fillText($("l"+k).textContent,58,y,180);g.textAlign="right";g.fillText($("s"+k).textContent,298,y)});g.restore();drawOver(g,cv.width,cv.height)}}
 $("recb").onclick=()=>{if(main){main.stop();return}
 try{const c=$("cam");cv.width=c.videoWidth;cv.height=c.videoHeight;paint();tick=setInterval(paint,33);
 const type=["video/mp4","video/webm"].find(x=>MediaRecorder.isTypeSupported(x)),parts=[];
