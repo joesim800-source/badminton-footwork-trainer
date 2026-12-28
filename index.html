@@ -130,6 +130,7 @@ body.training{padding:0}
     <div class="ey">BADMINTON</div>
     <h2 data-i="homeTitle"></h2>
     <button class="cd" id="homeTrain"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M5 12h14M12 3v5M12 16v5"/></svg><span><b data-i="homeTrain"></b><small data-i="homeTrainSub"></small></span><em>›</em></button>
+    <button class="cd" id="homeDrill"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="2.6"/><circle cx="17" cy="7" r="2.6"/><circle cx="12" cy="17" r="2.6"/><path d="M9 9l2 5M15 9l-2 5"/></svg><span><b data-i="homeDrillT"></b><small data-i="homeDrillSub"></small></span><em>›</em></button>
     <button class="cd" id="homeRally"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span><b data-i="homeRallyT"></b><small data-i="homeRallySub"></small></span><em>›</em></button>
     <button id="install" data-i="install" hidden style="align-self:center;background:transparent;border:0;color:#c9a86a;font-size:13px;padding:10px"></button>
   </div>
@@ -265,7 +266,7 @@ body.training{padding:0}
 
 <script>
 const T = {
-  zh:{install:'＋ 安装到手机桌面',homeTitle:'今天要做什么？',homeTrain:'脚步训练',homeTrainSub:'落点提示 · 节拍练习',homeRallyT:'计分与影片分析',homeRallySub:'Live 计分 · 慢动作回放 · 数据',rallyLabel:'🏸 计分 / 影片分析',title:'羽毛球脚步训练器',lang:'语言与颜色',color:'场地颜色',done:'已完成',beatStat:'每拍时长',stateStat:'状态',
+  zh:{homeDrillT:'训练菜单',homeDrillSub:'2 打 1 · 3 打 1 · 多球 · 双打',install:'＋ 安装到手机桌面',homeTitle:'今天要做什么？',homeTrain:'脚步训练',homeTrainSub:'落点提示 · 节拍练习',homeRallyT:'计分与影片分析',homeRallySub:'Live 计分 · 慢动作回放 · 数据',rallyLabel:'🏸 计分 / 影片分析',title:'羽毛球脚步训练器',lang:'语言与颜色',color:'场地颜色',done:'已完成',beatStat:'每拍时长',stateStat:'状态',
     modeLabel:'模式与节拍',modeRand:'随机落点',modeLoop:'顺时针循环',modeCustom:'自定义脚步',
     beatLabel:'每拍时长（击球后回中心各占一拍）',goalLabel:'目标落点数',optLabel:'选项',
     setFoot:'设置脚步',back:'‹ 返回',backFront:'‹ 返回前台',
@@ -278,7 +279,7 @@ const T = {
     perfect:'完美！',cueCenter:'回中心',
     tip:'八个落点：前排 3 个、中间左右各 1 个、后排 3 个。网中央两个小灯为回中心位置。',
     names:{TL:'左前',TC:'中前',TR:'右前',MR:'右中',BR:'右后',BC:'中后',BL:'左后',ML:'左中',C:'回中心'}},
-  en:{install:'＋ Install app',homeTitle:'What\'s the plan today?',homeTrain:'Footwork training',homeTrainSub:'Target cues · Rhythm drills',homeRallyT:'Score & video analysis',homeRallySub:'Live score · Slow-mo replay · Stats',rallyLabel:'🏸 Score / Video analysis',title:'Badminton Footwork Trainer',lang:'Language & color',color:'Court color',done:'Done',beatStat:'Beat',stateStat:'Status',
+  en:{homeDrillT:'Training menu',homeDrillSub:'2 v 1 · 3 v 1 · Feeding · Doubles',install:'＋ Install app',homeTitle:'What\'s the plan today?',homeTrain:'Footwork training',homeTrainSub:'Target cues · Rhythm drills',homeRallyT:'Score & video analysis',homeRallySub:'Live score · Slow-mo replay · Stats',rallyLabel:'🏸 Score / Video analysis',title:'Badminton Footwork Trainer',lang:'Language & color',color:'Court color',done:'Done',beatStat:'Beat',stateStat:'Status',
     modeLabel:'Mode & beat',modeRand:'Random',modeLoop:'Clockwise loop',modeCustom:'Custom',
     beatLabel:'Beat length (each return to center takes one beat)',goalLabel:'Target points',optLabel:'Options',
     setFoot:'Set footwork',back:'‹ Back',backFront:'‹ Back to court',
@@ -291,7 +292,7 @@ const T = {
     perfect:'PERFECT!',cueCenter:'Center',
     tip:'Eight points: 3 at the front, 1 on each middle side, 3 at the back. The two small lights at the net centre are the return-to-center position.',
     names:{TL:'Front L',TC:'Front C',TR:'Front R',MR:'Mid R',BR:'Back R',BC:'Back C',BL:'Back L',ML:'Mid L',C:'Center'}},
-  ms:{install:'＋ Pasang aplikasi',homeTitle:'Nak buat apa hari ini?',homeTrain:'Latihan langkah',homeTrainSub:'Petunjuk sasaran · Latihan rentak',homeRallyT:'Skor & analisis video',homeRallySub:'Skor Live · Ulang tayang · Statistik',rallyLabel:'🏸 Skor / Analisis video',title:'Pelatih Langkah Badminton',lang:'Bahasa & warna',color:'Warna gelanggang',done:'Selesai',beatStat:'Detik',stateStat:'Status',
+  ms:{homeDrillT:'Menu latihan',homeDrillSub:'2 lawan 1 · 3 lawan 1 · Beregu',install:'＋ Pasang aplikasi',homeTitle:'Nak buat apa hari ini?',homeTrain:'Latihan langkah',homeTrainSub:'Petunjuk sasaran · Latihan rentak',homeRallyT:'Skor & analisis video',homeRallySub:'Skor Live · Ulang tayang · Statistik',rallyLabel:'🏸 Skor / Analisis video',title:'Pelatih Langkah Badminton',lang:'Bahasa & warna',color:'Warna gelanggang',done:'Selesai',beatStat:'Detik',stateStat:'Status',
     modeLabel:'Mod & detik',modeRand:'Rawak',modeLoop:'Pusingan ikut jam',modeCustom:'Tersuai',
     beatLabel:'Panjang setiap detik (kembali ke tengah ambil satu detik)',goalLabel:'Sasaran mata',optLabel:'Pilihan',
     setFoot:'Tetapkan langkah',back:'‹ Kembali',backFront:'‹ Kembali ke gelanggang',
@@ -723,9 +724,9 @@ $('btn').addEventListener('click',()=>{ if(stateKey==='finished') reset(); else 
 $('reset').addEventListener('click',()=>{ reset(); $('reset').blur(); });
 
 // 计分 / 影片分析：载入 rally-helper.html；它的“主页”按钮会重新载入回到脚步训练
-$('rallyBtn').addEventListener('click',async()=>{
+const openPage=async file=>{
   let d;
-  try{ const r=await fetch('rally-helper.html'); if(!r.ok) throw 0; d=new DOMParser().parseFromString(await r.text(),'text/html'); }catch(e){ return; }
+  try{ const r=await fetch(file); if(!r.ok) throw 0; d=new DOMParser().parseFromString(await r.text(),'text/html'); }catch(e){ return; }
   pause(); try{speechSynthesis.cancel()}catch(e){}
   try{localStorage.setItem('rl-lang',lang)}catch(e){}
   document.querySelectorAll('style').forEach(s=>s.remove());
@@ -734,13 +735,15 @@ $('rallyBtn').addEventListener('click',async()=>{
   const js=[...d.body.querySelectorAll(':scope>script')].pop(), code=js.textContent; js.remove();
   document.body.innerHTML=d.body.innerHTML;
   const sc=document.createElement('script'); sc.textContent=code; document.body.append(sc);
-});
+};
+$('rallyBtn').addEventListener('click',()=>openPage('rally-helper.html'));
 
 const goFull=()=>{ try{ const p=document.documentElement.requestFullscreen({navigationUI:'hide'}); if(p) p.catch(()=>{}); }catch(e){} };
 let installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); installEvt=e; const b=$('install'); if(b) b.hidden=false; });
 $('install').addEventListener('click',async()=>{ if(!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt=null; $('install').hidden=true; });
 $('homeTrain').addEventListener('click',()=>{ goFull(); $('home').style.display='none'; fitDots(); });
+$('homeDrill').addEventListener('click',()=>{ goFull(); openPage('training.html'); });
 $('homeRally').addEventListener('click',()=>{ goFull(); $('rallyBtn').click(); });
 
 document.addEventListener('keydown',e=>{

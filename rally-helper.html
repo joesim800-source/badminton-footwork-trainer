@@ -288,6 +288,7 @@ button.on{background:#c2410c;border-color:#c2410c}
  body:not(.clean) #cam,body:not(.clean) #ov,#rpv{width:calc(100% - 172px)}
 }
 body.clean #bar{display:none}
+#dark{inset:0;z-index:8;background:#000;display:grid;grid-template-columns:1fr 1fr}#dark button{background:#000;border:0;border-radius:0;font-size:min(30vw,52vh);font-weight:700;line-height:1}#dark small{display:block;font-size:18px;font-weight:600}#da{color:#8a4b21}#db{color:#5f4a87}#dark #dx{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);font-size:13px;color:#777;border:1px solid #333;border-radius:10px;line-height:1.2;white-space:nowrap}
 #toast{left:50%;top:12px;transform:translateX(-50%);background:#c2410c;border-radius:10px;padding:8px 14px;z-index:9;max-width:80%;font-size:14px}
 #start{inset:0;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;padding:20px;text-align:center;z-index:3}
 #rp{inset:0;z-index:4;background:#000;overflow:hidden}
@@ -304,9 +305,11 @@ body.clean #bar{display:none}
 <div class="abs" id="start">
  <button id="go" class="on big" data-t="go"></button>
  <div id="msg" data-t="tip"></div>
+ <button id="eco"></button>
  <input id="na" value="A" size="10" maxlength="12"><input id="nb" value="B" size="10" maxlength="12">
 </div>
 <div class="abs" id="toast" hidden></div>
+<div class="abs" id="dark" hidden><button id="da"></button><button id="db"></button><button id="dx"></button></div>
 <div class="abs" id="bar">
  <div id="langs"><button id="l-zh" aria-label="中文">🇨🇳</button><button id="l-en" aria-label="English">🇬🇧</button><button id="l-ms" aria-label="Bahasa Melayu">🇲🇾</button></div>
  <button class="big" id="pa"></button><button class="big" id="pb"></button>
@@ -314,7 +317,7 @@ body.clean #bar{display:none}
  <button class="big" id="recb" hidden></button><button class="big on" id="savev" hidden></button>
  <button class="big" id="swap" data-t="swap"></button>
  <button id="dbl"></button><button id="align" data-t="align"></button>
- <button id="undo" data-t="undo"></button><button id="reset" data-t="reset"></button><button id="full" data-t="full"></button>
+ <button id="undo" data-t="undo"></button><button id="reset" data-t="reset"></button><button id="full" data-t="full"></button><button id="moon" data-t="moon"></button>
 </div>
 <div class="abs" id="rp" hidden>
  <video id="rpv" class="full" playsinline muted></video>
@@ -326,9 +329,9 @@ body.clean #bar{display:none}
 </div>
 <script>
 const T={
-zh:{single:"单打",double:"双打",align:"◎ 对场地",drag:"把 4 个点拖到黄线对准白线",auto:"自动找",ok:"完成",finding:"找场地中…",learn:"认人中…",lost:"自动找不到场地。按「◎ 对场地」手动对一次。",found:"场地对好了 ✓",inn:"界内",out:"界外",line:"太靠近线，看不准",first:"先对好场地，才能看落点",full:"⛶ 全屏",hide:"点画面可以隐藏 / 显示按钮",swap:"⇄ 换场",rec:"● 录影",stoprec:"■ 停止",savev:"⬇ 保存影片",nosave:"保存不了，请改用手机的屏幕录制。",go:"打开镜头",tip:"手机打横固定好。点画面下方的名字加分。",replay:"⟲ 回放",undo:"撤销",reset:"归零",close:"关闭回放",zoom:"点一下放大，再点球的落点",sure:"再按归零",no:"打不开镜头。请用 Safari 或 Chrome 打开这个链接（不是在 Claude App 里），并允许使用镜头。",norec:"这台手机不支持回放，只能计分。",wait:"还没有画面可回放"},
-en:{single:"Singles",double:"Doubles",align:"◎ Align court",drag:"Drag the 4 dots until the lines match",auto:"Auto",ok:"Done",finding:"Finding court…",learn:"Finding players…",lost:"Court not found. Tap “Align court” to set it by hand once.",found:"Court aligned ✓",inn:"IN",out:"OUT",line:"Too close to call",first:"Align the court first",full:"⛶ Full screen",hide:"Tap the picture to hide or show the buttons",swap:"⇄ Swap sides",rec:"● Record",stoprec:"■ Stop",savev:"⬇ Save video",nosave:"Couldn't save. Use your phone's screen recorder instead.",go:"Open camera",tip:"Mount the phone sideways. Tap a name button to add a point.",replay:"⟲ Replay",undo:"Undo",reset:"Reset",close:"Close replay",zoom:"Tap to zoom, tap again where the shuttle landed",sure:"Tap again",no:"Can't open the camera. Open this link in Safari or Chrome (not inside the Claude app) and allow camera access.",norec:"Replay isn't supported on this phone; scoring still works.",wait:"Nothing to replay yet"},
-ms:{single:"Perseorangan",double:"Beregu",align:"◎ Laras",drag:"Seret 4 titik hingga garis sepadan",auto:"Auto",ok:"Siap",finding:"Mencari gelanggang…",learn:"Mencari pemain…",lost:"Gelanggang tidak dijumpai. Tekan “Laras” untuk tetapkan sendiri.",found:"Gelanggang sedia ✓",inn:"MASUK",out:"KELUAR",line:"Terlalu dekat garisan",first:"Laraskan gelanggang dahulu",full:"⛶ Skrin penuh",hide:"Tekan gambar untuk sorok / papar butang",swap:"⇄ Tukar gelanggang",rec:"● Rakam",stoprec:"■ Henti",savev:"⬇ Simpan video",nosave:"Tidak dapat disimpan. Guna perakam skrin telefon.",go:"Buka kamera",tip:"Pasang telefon secara melintang. Tekan butang nama untuk tambah mata.",replay:"⟲ Ulang tayang",undo:"Buat asal",reset:"Set semula",close:"Tutup",zoom:"Tekan untuk zum, tekan lagi di tempat bulu jatuh",sure:"Tekan lagi",no:"Kamera tidak dapat dibuka. Buka pautan ini dalam Safari atau Chrome (bukan dalam aplikasi Claude) dan benarkan kamera.",norec:"Ulang tayang tidak disokong; kiraan mata masih berfungsi.",wait:"Belum ada rakaman"}};
+zh:{eco1:"🔋 省电模式：开",eco0:"🔋 省电模式：关（更流畅，较耗电）",moon:"🌙 黑屏",dx:"点左右两边加分 · 按这里回画面",single:"单打",double:"双打",align:"◎ 对场地",drag:"把 4 个点拖到黄线对准白线",auto:"自动找",ok:"完成",finding:"找场地中…",learn:"认人中…",lost:"自动找不到场地。按「◎ 对场地」手动对一次。",found:"场地对好了 ✓",inn:"界内",out:"界外",line:"太靠近线，看不准",first:"先对好场地，才能看落点",full:"⛶ 全屏",hide:"点画面可以隐藏 / 显示按钮",swap:"⇄ 换场",rec:"● 录影",stoprec:"■ 停止",savev:"⬇ 保存影片",nosave:"保存不了，请改用手机的屏幕录制。",go:"打开镜头",tip:"手机打横固定好。点画面下方的名字加分。",replay:"⟲ 回放",undo:"撤销",reset:"归零",close:"关闭回放",zoom:"点一下放大，再点球的落点",sure:"再按归零",no:"打不开镜头。请用 Safari 或 Chrome 打开这个链接（不是在 Claude App 里），并允许使用镜头。",norec:"这台手机不支持回放，只能计分。",wait:"还没有画面可回放"},
+en:{eco1:"🔋 Battery saver: on",eco0:"🔋 Battery saver: off (smoother)",moon:"🌙 Dark",dx:"Tap a side to score · Tap here to go back",single:"Singles",double:"Doubles",align:"◎ Align court",drag:"Drag the 4 dots until the lines match",auto:"Auto",ok:"Done",finding:"Finding court…",learn:"Finding players…",lost:"Court not found. Tap “Align court” to set it by hand once.",found:"Court aligned ✓",inn:"IN",out:"OUT",line:"Too close to call",first:"Align the court first",full:"⛶ Full screen",hide:"Tap the picture to hide or show the buttons",swap:"⇄ Swap sides",rec:"● Record",stoprec:"■ Stop",savev:"⬇ Save video",nosave:"Couldn't save. Use your phone's screen recorder instead.",go:"Open camera",tip:"Mount the phone sideways. Tap a name button to add a point.",replay:"⟲ Replay",undo:"Undo",reset:"Reset",close:"Close replay",zoom:"Tap to zoom, tap again where the shuttle landed",sure:"Tap again",no:"Can't open the camera. Open this link in Safari or Chrome (not inside the Claude app) and allow camera access.",norec:"Replay isn't supported on this phone; scoring still works.",wait:"Nothing to replay yet"},
+ms:{eco1:"🔋 Jimat bateri: buka",eco0:"🔋 Jimat bateri: tutup (lebih lancar)",moon:"🌙 Gelap",dx:"Tekan sisi untuk mata · Tekan sini untuk kembali",single:"Perseorangan",double:"Beregu",align:"◎ Laras",drag:"Seret 4 titik hingga garis sepadan",auto:"Auto",ok:"Siap",finding:"Mencari gelanggang…",learn:"Mencari pemain…",lost:"Gelanggang tidak dijumpai. Tekan “Laras” untuk tetapkan sendiri.",found:"Gelanggang sedia ✓",inn:"MASUK",out:"KELUAR",line:"Terlalu dekat garisan",first:"Laraskan gelanggang dahulu",full:"⛶ Skrin penuh",hide:"Tekan gambar untuk sorok / papar butang",swap:"⇄ Tukar gelanggang",rec:"● Rakam",stoprec:"■ Henti",savev:"⬇ Simpan video",nosave:"Tidak dapat disimpan. Guna perakam skrin telefon.",go:"Buka kamera",tip:"Pasang telefon secara melintang. Tekan butang nama untuk tambah mata.",replay:"⟲ Ulang tayang",undo:"Buat asal",reset:"Set semula",close:"Tutup",zoom:"Tekan untuk zum, tekan lagi di tempat bulu jatuh",sure:"Tekan lagi",no:"Kamera tidak dapat dibuka. Buka pautan ini dalam Safari atau Chrome (bukan dalam aplikasi Claude) dan benarkan kamera.",norec:"Ulang tayang tidak disokong; kiraan mata masih berfungsi.",wait:"Belum ada rakaman"}};
 const $=i=>document.getElementById(i);
 let S={lang:"zh",na:"A",nb:"B",pts:[]},stream=null,recs=[],rate=.25,url=null;
 try{Object.assign(S,JSON.parse(localStorage.getItem("live-score"))||{})}catch(e){}
@@ -336,6 +339,7 @@ let main=null,began=0,out=null,dl=null;
 const save=()=>{try{localStorage.setItem("live-score",JSON.stringify(S))}catch(e){}},L=()=>T[S.lang];
 function ui(){document.documentElement.lang=S.lang;document.querySelectorAll("[data-t]").forEach(e=>e.textContent=L()[e.dataset.t]);
 for(const k of["a","b"]){const n=S["n"+k]||k.toUpperCase();$("l"+k).textContent=n;$("s"+k).textContent=S.pts.filter(p=>p==k).length;$("p"+k).textContent="+1 "+n}
+$("eco").textContent=S.eco!==false?L().eco1:L().eco0;$("eco").classList.toggle("on",S.eco!==false);$("dx").textContent=L().dx+(main?"  ● "+Math.floor((Date.now()-began)/1000)+"s":"");for(const k of["a","b"]){const b=$("d"+k),t=document.createElement("small");t.textContent=S["n"+k]||k.toUpperCase();b.textContent=S.pts.filter(p=>p==k).length;b.prepend(t)}$("da").style.order=S.swap?2:0;$("db").style.order=1;
 $("dbl").textContent=S.dbl?L().double:L().single;
 $("recb").textContent=main?L().stoprec+" "+Math.floor((Date.now()-began)/1000)+"s":L().rec;$("savev").textContent=L().savev;
 $("board").style.cssText=S.swap?"display:flex;flex-direction:column-reverse":"";
@@ -344,12 +348,17 @@ for(const l in T)$("l-"+l).classList.toggle("on",l==S.lang);save()}
 for(const l in T)$("l-"+l).onclick=()=>{S.lang=l;ui()};
 for(const k of["a","b"]){$("p"+k).onclick=()=>{S.pts.push(k);ways={};ui();over()};$("n"+k).value=S["n"+k];$("n"+k).oninput=e=>{S["n"+k]=e.target.value;ui()}}
 $("swap").onclick=()=>{S.swap=!S.swap;ways={};ui();over()};
+/* dark screen: most phones use far less power showing black; recording and following go on underneath */
+let touched=Date.now();document.addEventListener("pointerdown",()=>touched=Date.now(),true);
+const dark=v=>{$("dark").hidden=!v;ui()};$("moon").onclick=()=>dark(true);$("dx").onclick=()=>dark(false);$("da").onclick=()=>$("pa").click();$("db").onclick=()=>$("pb").click();
+setInterval(()=>{if(main&&S.eco!==false&&$("rp").hidden&&$("edit").hidden&&$("dark").hidden&&Date.now()-touched>45000)dark(true)},3000);
+$("eco").onclick=()=>{S.eco=S.eco===false;ui()};
 $("dbl").onclick=()=>{S.dbl=!S.dbl;ui();setCourt()};
 $("undo").onclick=()=>{S.pts.pop();ui()};
 let armed=0;$("reset").onclick=e=>{if(Date.now()-armed>3000){armed=Date.now();e.target.textContent=L().sure;setTimeout(ui,3000)}else{S.pts=[];armed=0;D={a:0,b:0};land=[];ways={};ui();over()}};
 /* two overlapping recorders, offset 8 s, each restarted every 16 s: the older one always holds 8-16 s */
 function record(r){const type=["video/mp4","video/webm"].find(x=>MediaRecorder.isTypeSupported(x));
-const m=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:5e6}:{}),c=[];
+const m=new MediaRecorder(stream,type?{mimeType:type,videoBitsPerSecond:S.eco!==false?2.5e6:5e6}:{}),c=[];
 m.ondataavailable=e=>{if(e.data.size)c.push(e.data)};m.start(1000);r.m=m;r.c=c;r.t=Date.now()}
 function stop(r){return new Promise(done=>{const m=r.m,c=r.c;if(!m||m.state=="inactive")return done(null);m.onstop=()=>done(new Blob(c,{type:m.mimeType}));m.stop()})}
 let timers=[];
@@ -357,7 +366,7 @@ function startRec(){timers.forEach(clearTimeout);timers=[];recs=[{},{}];
 const cycle=r=>{timers.push(setTimeout(async()=>{await stop(r);record(r);cycle(r)},16000))};
 record(recs[0]);cycle(recs[0]);timers.push(setTimeout(()=>{record(recs[1]);cycle(recs[1])},8000))}
 $("go").onclick=async()=>{await goFull();
-try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:60}},audio:false})}
+try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1280},height:{ideal:720},frameRate:{ideal:S.eco!==false?30:60}},audio:false})}
 catch(e){$("msg").removeAttribute("data-t");$("msg").textContent=L().no;return}
 try{const au=await navigator.mediaDevices.getUserMedia({audio:true});au.getAudioTracks().forEach(t=>stream.addTrack(t))}catch(e){}
 $("cam").srcObject=stream;$("cam").play().catch(()=>{});$("start").hidden=true;$("recb").hidden=false;goFull();alertBar(L().hide);setTimeout(findCourt,1500);loopTrack();
@@ -507,7 +516,7 @@ function setCourt(){if(!Q||!wk)return;setH();wk.postMessage({op:"set",q:Q,per:S.
 let shots=[],finding=0;function sendFind(){clearTimeout(finding);shots=[];const next=()=>{if(phase!="find"&&phase!="edit")return;const f=busy?null:grab();if(f){if(shots.length&&(shots[0].W!=f.W||shots[0].H!=f.H))shots=[];shots.push(f)}
 if(shots.length<9){finding=setTimeout(next,450);return}busy=true;const fs=shots.map(x=>x.d);wk.postMessage({op:"find",fs,W:f.W,H:f.H},fs);shots=[]};next();over()}
 function findCourt(){try{startWorker()}catch(e){return}if(phase=="edit")return;phase="find";tries=0;sendFind()}
-function loopTrack(){const t0=performance.now();if(phase=="on"&&!busy&&$("rp").hidden){const f=grab();if(f){const c=t0-lastCheck>20000;if(c)lastCheck=t0;send({op:"step",now:Date.now(),check:c},f)}}setTimeout(loopTrack,Math.max(60,125-(performance.now()-t0)))}
+function loopTrack(){const t0=performance.now();if(phase=="on"&&!busy&&$("rp").hidden){const f=grab();if(f){const c=t0-lastCheck>20000;if(c)lastCheck=t0;send({op:"step",now:Date.now(),check:c},f)}}setTimeout(loopTrack,Math.max(60,(S.eco!==false?250:125)-(performance.now()-t0)))}
 /* rings under the players + the small court map; used for the live picture and for the recording */
 function drawOver(c,W,H){const u=H/720;c.save();
 if(Hf&&phase=="on")for(const p of pl){const k=team(p.far),l=ap(Hf,p.x-.45,p.y),r=ap(Hf,p.x+.45,p.y),w=Math.max(9*u,(r[0]-l[0])*W/2);c.strokeStyle=TC[k];c.lineWidth=Math.max(2,3.5*u);c.beginPath();c.ellipse(p.u*W,p.v*H,w,w*.36,0,0,7);c.stroke()}
@@ -522,7 +531,7 @@ if(phase=="on")for(const p of pl){const q=TC[team(p.far)];c.strokeStyle=q;c.line
 land.forEach((p,i)=>{const last=i==land.length-1,r=(last?7:4)*u,a=X+Math.min(6.6,Math.max(-.5,p.x))*k,b=Y+Math.min(13.8,Math.max(-.5,p.y))*k;c.strokeStyle=p.in?"#ffe14d":"#ff5a5a";c.lineWidth=(last?3.5:2)*u;c.beginPath();c.moveTo(a-r,b-r);c.lineTo(a+r,b+r);c.moveTo(a+r,b-r);c.lineTo(a-r,b+r);c.stroke()});
 if(!S.dbl)[true,false].forEach((far,i)=>{const t=team(far),y=Y+mh+(26+i*28)*u;c.fillStyle=TC[t];c.beginPath();c.arc(X+6*u,y-6*u,5*u,0,7);c.fill();c.fillStyle="#fff";c.font=`700 ${18*u}px system-ui,sans-serif`;c.textAlign="right";c.fillText("≈"+Math.round(D[t])+" m",X+mw,y)})}
 c.restore()}
-function over(){const c=$("cam");if(!c.videoWidth)return;if(ov.width!=c.videoWidth||ov.height!=c.videoHeight){ov.width=c.videoWidth;ov.height=c.videoHeight}const W=ov.width,H=ov.height;ox.clearRect(0,0,W,H);
+function over(){const c=$("cam");if(!c.videoWidth||!$("dark").hidden)return;if(ov.width!=c.videoWidth||ov.height!=c.videoHeight){ov.width=c.videoWidth;ov.height=c.videoHeight}const W=ov.width,H=ov.height;ox.clearRect(0,0,W,H);
 if(phase!="edit"){drawOver(ox,W,H);return}
 const h=solveH(REF,Q);ox.strokeStyle="#ffe14d";ox.lineWidth=H/300;if(h)for(const[a,b,e,f]of LINES){ox.beginPath();let on=false;for(let i=0;i<=24;i++){const p=ap(h,a+(e-a)*i/24,b+(f-b)*i/24);if(p[2]<=0){on=false;continue}on?ox.lineTo(p[0]*W,p[1]*H):ox.moveTo(p[0]*W,p[1]*H);on=true}ox.stroke()}
 Q.forEach(p=>{ox.fillStyle="#c2410c";ox.strokeStyle="#fff";ox.lineWidth=H/240;ox.beginPath();ox.arc(p[0]*W,p[1]*H,H/38,0,7);ox.fill();ox.stroke()})}
